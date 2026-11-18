@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+/*
+  Bright, airy theme over a field of flippable triangles. All colors are CSS
+  variables here; canvas code reads them via src/lib/theme.ts.
+*/
+:root {
+  --paper: #f6f3ec;
+  --paper-raised: #ffffff;
+  --ink: #17161c;
+  --ink-soft: #6c6a73;
+  --accent: #2f5bff;
+  --rust: #ff4f6d;
+  --line: #ddd6c8;
+  --bezel: #2a2830;
+
+  /* Triangle tiles: the red side's color (the other side is clear), the
+     target piece size in px, and 0-1 how random the cuts and sizes are. */
+  --tri-color: #e23b2e;
+  --tri-size: 110;
+  --tri-variety: 0.85;
+
+  /* Wave background, deep behind the tiles: backdrop color, and the two
+     colors the layers blend between, back to front. */
+  --wave-bg: #ffffff;
+  --wave-a: #000000;
+  --wave-b: #000000;
+  /* Number of wave layers. */
+  --wave-layers: 90;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-raised: var(--paper-raised);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-accent: var(--accent);
+  --color-rust: var(--rust);
+  --color-line: var(--line);
+  --color-bezel: var(--bezel);
+
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body), Georgia, serif;
+  position: static;
+}
+
+/* Subtle halftone dot field — available as a decorative utility, not applied globally */
+.halftone {
+  background-image: radial-gradient(var(--ink) 1px, transparent 1.4px);
+  background-size: 6px 6px;
+  opacity: 0.15;
+}
+
+/* Content card waits for the triangle intro (5s, see TriangleField) to
+   finish, then fades up. Skipped with reduced motion, like the intro. */
+@keyframes fade-up {
+  0% { opacity: 0; transform: translateY(12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .after-intro {
+    animation: fade-up 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 3.2s both;
+  }
+}
+
+/* Sequential reveal for project cards, skills and interests: a short
+   stepped rise-in, matching the triangles' crisp flips. */
+@keyframes channel-flip-content {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.channel-flip {
+  animation: channel-flip-content 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display), Georgia, serif;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  color: var(--rust);
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--paper);
+}
+
+.label {
+  font-family: var(--font-mono), monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.7rem;
+  color: var(--ink-soft);
+}
+
+.rule {
+  border: none;
+  border-top: 1px solid var(--line);
+}
+
+/* Fades the edges of a horizontally-scrolling container */
+.fade-x {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    black 32px,
+    black calc(100% - 32px),
+    transparent 100%
+  );
+}
