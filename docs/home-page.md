@@ -1,6 +1,6 @@
 # The title page and the pages behind it: theme and content
 
-Discussion notes, before building anything. Direction chosen: **the grid plus the notebook**. See ideas.md for the wider list.
+Design notes for the site (now built; next steps are in ideas.md). Direction chosen: **the grid plus the notebook**. See ideas.md for the wider list.
 
 **Structure:** the home page is a **title page**: the name, one line about you, and an index that opens a page for each thing. Projects, Music, Puzzles and the rest each get their own page in the same notebook style.
 
@@ -160,13 +160,16 @@ Music production, radio DJing, writing crosswords, FKA twigs, nature walks, spre
 
 Plain, warm, a little dry. Short sentences. Let the work and the numbers do the bragging; the margin notes can be the jokes.
 
-## Open questions
+## Decided
 
-- Decided: light (paper) by default; blueprint as dark mode later.
-- Decided: the name crossword is not playable.
-- Decided: a photo, on the title page and About.
+- Light (paper) by default; blueprint as dark mode later.
+- The name crossword is not playable.
+- A photo, on the title page and About.
+- The cam project, not the denoising one.
+- A title page plus a page for each thing.
+- Music: the Ivy Film Festival trailer and doormatt's SoundCloud, both playing on the page.
+- The old triangle field and waves are removed (a copy is in a git stash: "Industrial theme…").
+
+## Still open
+
 - Which problem sets to post, and are they yours to share?
-- Decided: the cam project.
-- Decided: a title page plus a page for each thing.
-- Which of your tracks to show, and where they're hosted? The trailer's year and link?
-- Decided: the triangle field, waves and old sections are removed (a copy is in a git stash: "Industrial theme…").

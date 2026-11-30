@@ -4,38 +4,41 @@ A running list for the personal site (this repo). Sketches, not decisions.
 
 **Who it's for:** data science and ML teams (Spotify first), and anyone curious. A reviewer should leave knowing three things: you build real ML, you measure things properly, and you make things nobody else would (synths, puzzles).
 
+## Next time, in order
+
+1. **Phones get the graphics.** There's no hover on a touch screen, so on a phone nobody sees a curve. Play a clue's graphic once when it scrolls into view (or let one draw slowly on its own every so often). Many first looks happen on phones.
+2. **Real content** (everything marked TODO in `src/lib/content.ts`):
+   - the photo (title page and About);
+   - email, GitHub, LinkedIn and the resume PDF;
+   - the years for the cam and subway projects;
+   - how to describe the KL Convergence work publicly;
+   - whether STR allows the radar project;
+   - a Brown Student Radio playlist or two.
+3. **Depth first, range second** (so it reads as a specialist who's interesting, not a jack of all trades):
+   - **One through-line,** in the tagline and About: e.g. "I build ML for messy, human signals: radar, language, sound."
+   - **Clue order and weight:** Projects first; Projects and Writing feel like the main event (longer, more serious pages); Music, Puzzles and Teaching lighter.
+   - **About ties it together:** a short "why": music and puzzles for the same reason as ML, finding structure in things people make.
+4. **Project pages:** each card opens its own page: the problem, what you did, results with the number, what you'd do next, links. A reviewer should be able to read one in two minutes. Foliage links to the live synth.
+5. **Puzzles:** build the crossword player, then the grouping player (see below). Needs the Crosserville exports first.
+6. **Teaching page:** the problem sets (only ones that are yours to share), maybe one worked example with red-pen notes.
+7. **Resume page:** the web version of the one-page DS/ML resume, from the same content as the PDF.
+8. **Before launch:** fast first load, keyboard navigation, screen-reader labels, a phone pass, a real README, then push and deploy.
+9. **Later:** "Describe a sound" write-up on Writing, once the Foliage ML work has results; dark mode as a blueprint.
+
 ## Where it is now
 
-- **Look (being replaced):** industrial. Rusted triangle plates that flip to brushed steel as you scroll (`components/canvas/TriangleField.tsx`, over `WaveField.tsx`), the name cut into the plates, and a spec-sheet card on top ("UNIT 01 · M. DASILVA · REV 2026", barcode, "§1 Projects").
-- **Content:** all placeholders (`src/lib/content.ts`): bio, three projects, skills and interests that aren't real yet.
-- **Feel so far:** not loved yet. Keep what's good about it (the flipping tiles, the card riding over a moving field, the care in the details); rethink the rust and metal.
+- **Look:** a puzzle-maker's notebook (decided and built; design notes in [home-page.md](home-page.md)): graph paper, ink, crossword squares, red pen.
+- **Title page:** the name as a crossword (DASILVA down, MATTHEW across, squares flipping in), a taped photo spot, the tagline and a "Now" line, and a clue-list index whose answers open the pages.
+- **Axes and hover graphics:** unlabelled x and y axes crossing at the page's centre. Hovering a clue (its text and squares only) draws its curve in red pen (`lib/hoverGraphics.ts`): Projects figure-eights, Music sine, Resume eˣ, Teaching parabola, Puzzles stairs, Writing loops, About a swirl. Each hover is a new trace, as long as the hover lasted, keeping that length as it moves; every one leaves the page 10 s after the hover ends.
+- **Pages:** Projects (cards with pencil sketches and red-pen circled numbers), Music (the Ivy Film Festival trailer and doormatt's SoundCloud, both playing on the page), Puzzles, Writing, Teaching, Resume and About: drafts, with TODOs where your input is needed.
+- **The old industrial theme** is kept in a git stash ("Industrial theme…") in case it's ever wanted.
 
-## Theme directions
+## Content notes
 
-Not leaf-themed (that's Foliage's world), but it can share Foliage's handmade, playful feel. Each one below keeps the flipping-tile idea in some form.
-
-1. **The grid (crossword).** The site is built like a crossword: black and white squares, the name filled in as answers, section titles as clue numbers ("14 Across: Projects"). The tiles flip to letters as you scroll. Ties straight into the Puzzles section and your puzzle editing. Clean, typographic, very you.
-2. **Signal.** A dark instrument screen: oscilloscope traces, a spectrogram scrolling behind the card, phosphor green or amber. Ties together Foliage, the radar internship and audio ML. Risk: "hacker terminal" cliché if overdone.
-3. **Graph paper notebook.** Off-white grid paper, ink, margin notes and hand-drawn diagrams (a plotted function, a graph's nodes). Fits maths and teaching; warm and readable. The tiles could be paper squares that fold.
-4. **Liner notes.** The site as a record sleeve: a tracklist for projects, credits for the bio, a "side B" for puzzles and music. Ties to radio and producing. Risk: cute but harder to scan for a recruiter.
-
-**Chosen: the grid plus the notebook,** a puzzle-maker's notebook. The theme and content for the home page are worked out in [home-page.md](home-page.md).
-
-## Content plan
-
-- **Bio:** Brown Math-CS, ML engineer, music producer building tools where those meet. Brown Student Radio (curating a weekly show) is worth a mention.
-- **Projects (about 5, in this order):**
-  1. **Foliage:** live link, play it in the browser; later "Describe a sound" and its write-up.
-  2. **NYC subway forecasting (ST-GCN):** messy multi-source data, station matching by distance, MAE ≈ 0.08. A map of the 426 stations as the picture.
-  3. **Radar signal ML (STR internship):** only what STR allows: the problem, the approach at a high level, –19 dB → +5.6 dB.
-  4. **Transformer translation from scratch, plus the LoRA final project designed as a TA.**
-  5. **The trajectory-to-cam pipeline (decided):** a drawn path becomes a 3D-printed cam.
+- **Projects (in this order):** Foliage; NYC subway forecasting (ST-GCN, MAE ≈ 0.08, a map of the 426 stations as the picture); radar signal ML at STR (–19 dB → +5.6 dB, only what STR allows); Transformer from scratch plus the LoRA project designed as a TA; the trajectory-to-cam pipeline.
 - **KL Convergence:** in the bio as the current role, not a project (client work).
-- **Leave off:** intro course projects, systems class projects, tutoring details, high school activities.
-- **Each project:** a one-line hook, what you did, one number, one picture, links (demo, code if it's yours to share, write-up). No public code from Brown course assignments.
-- **Interests (real):** music production, radio DJing, writing crosswords, FKA twigs, nature walks, spreadsheets.
-- **Writing:** a spot for write-ups, starting with "Describe a sound" (the judge test, the listening test, what worked and what didn't).
-- **Resume PDF and contact / GitHub links.**
+- **Leave off:** intro course projects, systems class projects, tutoring details, high school activities. No public code from Brown course assignments.
+- **Music:** credited as doormatt (lowercase, always).
 
 ## Puzzles section
 
@@ -49,10 +52,3 @@ Play the puzzles you've made, on the site.
 - **Rights:** puzzles first published in the Brown Political Review: check with them, or at least credit "Originally published in the Brown Political Review".
 - **Maybe:** opt-in, anonymous solve stats ("hardest clues", average times). A small data-science touch that fits.
 - **Needed from you:** the chosen puzzles exported from Crosserville, and each grouping puzzle's groups, words and order of difficulty.
-- **Build order:** crossword player first (bigger), then the grouping player.
-
-## Fixes and to-dos
-
-- ~~Crash on a hidden tab~~: gone with the triangle field (removed in the notebook redesign).
-- Fill in what's still marked TODO in `src/lib/content.ts` (links, the photo, years, the KL Convergence line).
-- The README is still create-next-app's.
