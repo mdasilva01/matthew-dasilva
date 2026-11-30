@@ -1,46 +1,31 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Spectral, Courier_Prime } from "next/font/google";
-import { SiteHeader } from "@/components/SiteHeader";
+import { Caveat, IBM_Plex_Mono, Libre_Franklin, Newsreader } from "next/font/google";
+import { Footer } from "@/components/Footer";
 import "./globals.css";
 
-const playfair = Playfair_Display({
-  variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "900"],
-  style: ["normal", "italic"],
-});
+// Crossword squares: heavy, upright capitals like a printed puzzle's fill.
+const franklin = Libre_Franklin({ variable: "--font-grid", subsets: ["latin"], weight: ["800", "900"] });
 
-const spectral = Spectral({
-  variable: "--font-body",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-  style: ["normal", "italic"],
-});
+// Reading: a calm newspaper serif (puzzle pages live in newspapers).
+const newsreader = Newsreader({ variable: "--font-body", subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"] });
 
-const courierPrime = Courier_Prime({
-  variable: "--font-mono",
-  subsets: ["latin"],
-  weight: ["400", "700"],
-});
+// Margin notes in red pen, used sparingly.
+const caveat = Caveat({ variable: "--font-hand", subsets: ["latin"], weight: ["500", "700"] });
+
+// Small labels: clue numbers, dates, tags.
+const plexMono = IBM_Plex_Mono({ variable: "--font-mono", subsets: ["latin"], weight: ["400", "500"] });
 
 export const metadata: Metadata = {
   title: "Matthew DaSilva",
-  description: "Bio, projects, and things I've made.",
+  description: "ML engineer, maths person, crossword setter: projects, music, puzzles and teaching.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${playfair.variable} ${spectral.variable} ${courierPrime.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
-        <SiteHeader />
+    <html lang="en" className={`${franklin.variable} ${newsreader.variable} ${caveat.variable} ${plexMono.variable} antialiased`}>
+      <body className="flex min-h-screen flex-col">
         {children}
+        <Footer />
       </body>
     </html>
   );

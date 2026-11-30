@@ -1,49 +1,158 @@
 /**
- * PLACEHOLDER CONTENT — everything in this file is a stand-in. Swap in the
- * real bio, project list, skills, and interests.
+ * Everything the site says, in one place. Drafts for now (see
+ * docs/home-page.md): wording to check is marked TODO, and links that
+ * aren't filled in yet point to "#".
  */
 
-export const initials = "MD";
+export const name = { first: "MATTHEW", last: "DASILVA" };
 
-export const tagline = "Engineer / tinkerer / generative-art enthusiast.";
+// The name crossword's clues (1 Down is DASILVA, 2 Across is MATTHEW).
+export const nameClues = {
+  down: "Brown maths and CS grad, and crossword setter (7)",
+  across: "Builds models, synths and puzzles (7)",
+};
 
-export const bio =
-  "Placeholder bio — a couple of sentences about who you are, what you " +
-  "build, and what you're into. Replace this in src/lib/content.ts.";
+export const tagline = "ML engineer, maths person, crossword setter.";
+
+// One line on what's happening this month.
+export const now = "Now: teaching a synth to make the sound you describe.";
+
+/** A page on the title page's clue list: its answer is the page's name. */
+export type Clue = {
+  number: number;
+  direction: "Across" | "Down";
+  clue: string;
+  answer: string;
+  href: string;
+};
+
+export const clues: Clue[] = [
+  { number: 3, direction: "Across", clue: "Things I've built", answer: "PROJECTS", href: "/projects" },
+  { number: 5, direction: "Across", clue: "Sounds and scores", answer: "MUSIC", href: "/music" },
+  { number: 7, direction: "Across", clue: "One page, the whole story", answer: "RESUME", href: "/resume" },
+  { number: 9, direction: "Across", clue: "Problems I set", answer: "TEACHING", href: "/teaching" },
+  { number: 4, direction: "Down", clue: "Grids and groups to solve", answer: "PUZZLES", href: "/puzzles" },
+  { number: 6, direction: "Down", clue: "Notes and write-ups", answer: "WRITING", href: "/writing" },
+  { number: 8, direction: "Down", clue: "Who's this?", answer: "ABOUT", href: "/about" },
+];
+
+export function clueFor(href: string): Clue {
+  const clue = clues.find((item) => item.href === href);
+  if (!clue) throw new Error(`No clue for ${href}`);
+  return clue;
+}
+
+// TODO: real addresses.
+export const contact = [
+  { label: "Email", href: "#" },
+  { label: "GitHub", href: "#" },
+  { label: "LinkedIn", href: "#" },
+  { label: "Resume (PDF)", href: "#" },
+];
+
+export const bio = [
+  "I'm an ML engineer at KL Convergence, building models that predict costs for warehouse storage. (TODO: how to describe this publicly.)",
+  "I studied maths and computer science at Brown, where I TA'd NLP, ran Brown Student Radio's archive, and wrote the Brown Political Review's crosswords.",
+  "I make music, including the score for the Ivy Film Festival trailer, and lately I've been building Foliage, a synth in the browser, and teaching it to make the sound you describe.",
+];
+
+export const interests = [
+  "Music production",
+  "Radio DJing",
+  "Writing crosswords",
+  "FKA twigs",
+  "Nature walks",
+  "Spreadsheets that do too much",
+];
 
 export type Project = {
+  slug: string;
   title: string;
   year: string;
-  description: string;
+  hook: string;
+  /** The one number worth circling (or a word when a picture says it). */
+  number: string;
+  numberNote: string;
+  tags: string[];
+  sketch: "cam" | "graph" | "signal" | "synth" | "attention";
 };
 
 export const projects: Project[] = [
   {
-    title: "Placeholder Project One",
+    slug: "foliage",
+    title: "Foliage",
+    year: "2026",
+    hook: "A synth in the browser that grows sounds from simple parts, with a seeded randomizer that never makes the same sound twice (unless you ask).",
+    number: "Play it",
+    numberNote: "live in the browser",
+    tags: ["JavaScript", "React", "Web Audio", "DSP"],
+    sketch: "synth",
+  },
+  {
+    slug: "cam",
+    title: "Trajectory to cam",
+    year: "", // TODO
+    hook: "Draw any closed path, and get a 3D-printable cam whose follower traces it: splines, optimization and a full export pipeline to STL.",
+    number: "∞ → STL",
+    numberNote: "any path, printed",
+    tags: ["Computational geometry", "Optimization", "Python", "CAD"],
+    sketch: "cam",
+  },
+  {
+    slug: "subway",
+    title: "NYC subway forecasting",
+    year: "", // TODO
+    hook: "Predicting hourly traffic at 426 stations with a spatio-temporal graph network, built from messy turnstile, route and weather data.",
+    number: "0.08",
+    numberNote: "MAE on 2024",
+    tags: ["Graph neural nets", "Forecasting", "Data cleaning"],
+    sketch: "graph",
+  },
+  {
+    slug: "radar",
+    title: "Radar signal separation",
+    year: "2025",
+    hook: "Separating targets from interference in radar signals at Systems & Technology Research, with a set transformer and clustering. (TODO: check what STR allows.)",
+    number: "+24.6 dB",
+    numberNote: "SIR, –19 → +5.6",
+    tags: ["PyTorch", "Signal processing", "Transformers"],
+    sketch: "signal",
+  },
+  {
+    slug: "translation",
+    title: "Transformer from scratch",
     year: "2024",
-    description:
-      "What it is, what you used to build it, and why it's worth a look. Replace with a real project.",
-  },
-  {
-    title: "Placeholder Project Two",
-    year: "2023",
-    description:
-      "What it is, what you used to build it, and why it's worth a look. Replace with a real project.",
-  },
-  {
-    title: "Placeholder Project Three",
-    year: "2022",
-    description:
-      "What it is, what you used to build it, and why it's worth a look. Replace with a real project.",
+    hook: "German-to-English translation with attention built by hand, and a LoRA fine-tuning project I designed for Brown's NLP course.",
+    number: "0.34",
+    numberNote: "BLEU",
+    tags: ["PyTorch", "NLP", "Teaching"],
+    sketch: "attention",
   },
 ];
 
-export const skills = [
-  "TypeScript",
-  "React",
-  "Python",
-  "Generative Art",
-  "Placeholder Skill",
+export const music = {
+  intro: "I produce my own music, and this past year I wrote the score for the Ivy Film Festival trailer.",
+  pieces: [
+    { title: "Ivy Film Festival trailer", role: "Original score", year: "2026", note: "TODO: link and check with the festival before embedding." },
+    { title: "Your tracks", role: "Producer", year: "", note: "TODO: which tracks, and where they're hosted (Spotify, SoundCloud, Bandcamp)." },
+    { title: "Brown Student Radio", role: "Weekly show and playlists", year: "2022–2026", note: "TODO: a playlist or two." },
+    { title: "Foliage", role: "Synth, in the browser", year: "2026", note: "Play it, and a few sounds made with it." },
+  ],
+};
+
+export const teaching = [
+  { place: "Inspirit AI", role: "AI instructor", detail: "Machine learning for high schoolers, project by project." },
+  { place: "Brown CS", role: "Teaching assistant, NLP", detail: "Office hours, grading, and a LoRA final project I designed." },
+  { place: "Legal Outreach", role: "SAT maths teacher", detail: "A class whose maths scores rose 80 points on average." },
+  { place: "Tutoring", role: "Since 2020", detail: "About twenty students, grades 1 to 12." },
 ];
 
-export const interests = ["Placeholder Interest", "Woodworking", "Synths", "Cooking"];
+export const writing = [
+  { title: "Describe a sound", status: "In progress", note: "Teaching a synth to make the sound you describe, and measuring how well it listens." },
+];
+
+export const puzzles = {
+  crosswords: ["Big crossword 1", "Big crossword 2", "Big crossword 3"],
+  minis: ["Mini 1", "Mini 2", "Mini 3"],
+  groups: ["Groups 1", "Groups 2", "Groups 3"],
+};

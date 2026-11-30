@@ -1,130 +1,585 @@
 @import "tailwindcss";
 
 /*
-  Bright, airy theme over a field of flippable triangles. All colors are CSS
-  variables here; canvas code reads them via src/lib/theme.ts.
+  A puzzle-maker's notebook (docs/home-page.md): graph paper, ink, crossword
+  squares, and red pen as the one accent. Light by default.
 */
 :root {
-  --paper: #f6f3ec;
-  --paper-raised: #ffffff;
-  --ink: #17161c;
-  --ink-soft: #6c6a73;
-  --accent: #2f5bff;
-  --rust: #ff4f6d;
-  --line: #ddd6c8;
-  --bezel: #2a2830;
+  --paper: #f7f3ea;
+  --paper-raised: #fffdf8;
+  --grid-minor: rgba(64, 110, 160, 0.09);
+  --grid-major: rgba(64, 110, 160, 0.17);
+  --ink: #1b1a1e;
+  --ink-soft: #5d5a62;
+  --ink-faint: #9a96a0;
+  --pen: #c8352b;
+  --pencil: #3f6ea0;
+  --tape: rgba(236, 226, 196, 0.82);
 
-  /* Triangle tiles: the red side's color (the other side is clear), the
-     target piece size in px, and 0-1 how random the cuts and sizes are. */
-  --tri-color: #e23b2e;
-  --tri-size: 110;
-  --tri-variety: 0.85;
-
-  /* Wave background, deep behind the tiles: backdrop color, and the two
-     colors the layers blend between, back to front. */
-  --wave-bg: #ffffff;
-  --wave-a: #000000;
-  --wave-b: #000000;
-  /* Number of wave layers. */
-  --wave-layers: 90;
-}
-
-@theme inline {
-  --color-paper: var(--paper);
-  --color-paper-raised: var(--paper-raised);
-  --color-ink: var(--ink);
-  --color-ink-soft: var(--ink-soft);
-  --color-accent: var(--accent);
-  --color-rust: var(--rust);
-  --color-line: var(--line);
-  --color-bezel: var(--bezel);
-
-  --font-display: var(--font-display);
-  --font-body: var(--font-body);
-  --font-mono: var(--font-mono);
+  /* One graph-paper square, in px; the crossword squares are two. */
+  --sq: 24px;
 }
 
 html {
-  color-scheme: light;
+  background: var(--paper);
+  color: var(--ink);
 }
 
 body {
-  background-color: var(--paper);
-  color: var(--ink);
   font-family: var(--font-body), Georgia, serif;
-  position: static;
-}
-
-/* Subtle halftone dot field — available as a decorative utility, not applied globally */
-.halftone {
-  background-image: radial-gradient(var(--ink) 1px, transparent 1.4px);
-  background-size: 6px 6px;
-  opacity: 0.15;
-}
-
-/* Content card waits for the triangle intro (5s, see TriangleField) to
-   finish, then fades up. Skipped with reduced motion, like the intro. */
-@keyframes fade-up {
-  0% { opacity: 0; transform: translateY(12px); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .after-intro {
-    animation: fade-up 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 3.2s both;
-  }
-}
-
-/* Sequential reveal for project cards, skills and interests: a short
-   stepped rise-in, matching the triangles' crisp flips. */
-@keyframes channel-flip-content {
-  0% { opacity: 0; transform: translateY(6px); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-.channel-flip {
-  animation: channel-flip-content 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-h1, h2, h3, h4 {
-  font-family: var(--font-display), Georgia, serif;
-  color: var(--ink);
-  letter-spacing: -0.01em;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  min-height: 100vh;
+  /* Graph paper: a fine line every square, a firmer one every five. */
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size:
+    calc(var(--sq) * 5) calc(var(--sq) * 5),
+    calc(var(--sq) * 5) calc(var(--sq) * 5),
+    var(--sq) var(--sq),
+    var(--sq) var(--sq);
+  background-position: -1px -1px;
 }
 
 a {
-  color: var(--accent);
-  text-underline-offset: 3px;
-  text-decoration-thickness: 1px;
-}
-
-a:hover {
-  color: var(--rust);
+  color: inherit;
 }
 
 ::selection {
-  background: var(--accent);
-  color: var(--paper);
+  background: rgba(200, 53, 43, 0.18);
+}
+
+/* --- Type ------------------------------------------------------------- */
+
+.grid-letters {
+  font-family: var(--font-grid), "Helvetica Neue", Arial, sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
 }
 
 .label {
-  font-family: var(--font-mono), monospace;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
-  font-size: 0.7rem;
   color: var(--ink-soft);
 }
 
-.rule {
-  border: none;
-  border-top: 1px solid var(--line);
+.hand {
+  font-family: var(--font-hand), cursive;
+  color: var(--pen);
+  font-size: 1.45rem;
+  line-height: 1.2;
 }
 
-/* Fades the edges of a horizontally-scrolling container */
-.fade-x {
-  mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    black 32px,
-    black calc(100% - 32px),
-    transparent 100%
-  );
+/* --- Page frame ------------------------------------------------------- */
+
+.page {
+  width: min(1040px, 100% - 32px);
+  margin: 0 auto;
+  padding: calc(var(--sq) * 2) 0 calc(var(--sq) * 3);
+  flex: 1;
+}
+
+.back-link {
+  display: inline-block;
+  font-family: var(--font-hand), cursive;
+  font-size: 1.3rem;
+  color: var(--pen);
+  text-decoration: none;
+  margin-bottom: var(--sq);
+}
+
+.back-link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+}
+
+.prose {
+  max-width: 38rem;
+}
+
+.prose p + p {
+  margin-top: 0.9em;
+}
+
+/* --- Crossword squares ------------------------------------------------- */
+
+.squares {
+  display: inline-flex;
+}
+
+.square {
+  position: relative;
+  display: block;
+  flex: none;
+  width: calc(var(--size, 48px));
+  height: calc(var(--size, 48px));
+  margin-left: -2px;
+  perspective: 400px;
+}
+
+.square:first-child {
+  margin-left: 0;
+}
+
+.square-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  background: var(--paper-raised);
+  font-size: calc(var(--size, 48px) * 0.56);
+  line-height: 1;
+  backface-visibility: hidden;
+}
+
+.square-number {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-family: var(--font-mono), monospace;
+  font-weight: 500;
+  font-size: calc(var(--size, 48px) * 0.22);
+  text-transform: none;
+  color: var(--ink);
+}
+
+/* Squares flip from blank to their letter, one after another. */
+.square-flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: flip-in 620ms cubic-bezier(0.3, 0.7, 0.3, 1.15) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+.square-flip .square-face.blank {
+  transform: rotateX(180deg);
+}
+
+@keyframes flip-in {
+  from {
+    transform: rotateX(-180deg);
+  }
+  to {
+    transform: rotateX(0deg);
+  }
+}
+
+/* --- Red pen ------------------------------------------------------------ */
+
+.pen-circle {
+  position: relative;
+  display: inline-block;
+  padding: 0.1em 0.5em;
+}
+
+.pen-circle svg {
+  position: absolute;
+  inset: -0.35em -0.4em;
+  width: calc(100% + 0.8em);
+  height: calc(100% + 0.7em);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.pen-circle path {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: pen-draw 900ms ease-out forwards;
+  animation-delay: var(--delay, 300ms);
+}
+
+@keyframes pen-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.pen-underline {
+  background-image: linear-gradient(var(--pen), var(--pen));
+  background-size: 100% 2px;
+  background-repeat: no-repeat;
+  background-position: 0 92%;
+}
+
+/* --- Taped-in paper ------------------------------------------------------ */
+
+.taped {
+  position: relative;
+  background: var(--paper-raised);
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.04),
+    0 10px 24px -14px rgba(40, 30, 20, 0.35);
+}
+
+.taped::before,
+.taped::after {
+  content: "";
+  position: absolute;
+  width: 72px;
+  height: 22px;
+  background: var(--tape);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.taped::before {
+  top: -10px;
+  left: 18px;
+  transform: rotate(-8deg);
+}
+
+.taped::after {
+  top: -10px;
+  right: 18px;
+  transform: rotate(7deg);
+}
+
+.card {
+  border: 1.5px solid var(--ink);
+  background: var(--paper-raised);
+}
+
+.tag {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--ink-faint);
+  padding: 1px 7px;
+  color: var(--ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .square-flip,
+  .pen-circle path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* --- Title page --------------------------------------------------------- */
+
+.title-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--sq) * 2);
+}
+
+.name-crossword {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--sq) * 2);
+  align-items: flex-start;
+}
+
+.name-corner {
+  position: absolute;
+  z-index: 1;
+  /* Inside the grid, but not in its heavy capitals. */
+  font-family: var(--font-body), Georgia, serif;
+  font-weight: 400;
+  text-transform: none;
+}
+
+.name-corner .title-photo {
+  width: 196px;
+  margin-top: 0;
+  transform: rotate(3deg);
+}
+
+.name-grid {
+  position: relative;
+  flex: none;
+}
+
+.name-clues {
+  max-width: 19rem;
+  font-size: 1.02rem;
+  line-height: 1.45;
+  padding-top: 52px;
+}
+
+.name-clues p + p {
+  margin-top: 0.7em;
+}
+
+.name-clues .label {
+  display: block;
+  color: var(--ink);
+}
+
+.title-photo {
+  width: 210px;
+  padding: 12px 12px 6px;
+  transform: rotate(2.5deg);
+  margin-top: var(--sq);
+}
+
+.title-photo-image {
+  aspect-ratio: 4 / 5;
+  display: grid;
+  place-items: center;
+  background:
+    repeating-linear-gradient(135deg, rgba(27, 26, 30, 0.05) 0 8px, transparent 8px 16px),
+    #e9e3d6;
+}
+
+.title-photo-note {
+  text-align: center;
+  margin-top: 4px;
+}
+
+.title-intro {
+  margin-top: calc(var(--sq) * 2);
+}
+
+.title-tagline {
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.clue-index {
+  margin-top: calc(var(--sq) * 2.5);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--sq) calc(var(--sq) * 3);
+}
+
+.clue-direction {
+  color: var(--ink);
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+}
+
+.clue-index li + li {
+  margin-top: 6px;
+}
+
+.clue-link {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  margin: 0 -10px;
+  text-decoration: none;
+}
+
+.clue-number {
+  font-family: var(--font-mono), monospace;
+  font-weight: 500;
+  font-size: 0.85rem;
+  margin-right: 4px;
+}
+
+.clue-count {
+  color: var(--ink-soft);
+}
+
+/* The answers sit in pencil until you point at them, then ink in. */
+.clue-link .square-face {
+  color: rgba(63, 110, 160, 0.45);
+  border-width: 1.5px;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.clue-link:hover .square-face,
+.clue-link:focus-visible .square-face {
+  color: var(--ink);
+  background: #fff6c9;
+}
+
+.clue-link:hover .clue-text,
+.clue-link:focus-visible .clue-text {
+  text-decoration: underline;
+  text-decoration-color: var(--pen);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* --- Pages behind the index ---------------------------------------------- */
+
+.page-heading {
+  margin-bottom: calc(var(--sq) * 1.5);
+}
+
+.page-heading .label {
+  margin-bottom: 10px;
+}
+
+.section-label {
+  margin: calc(var(--sq) * 1.5) 0 12px;
+}
+
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: calc(var(--sq) * 1.5);
+}
+
+.project-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 18px 16px;
+}
+
+.project-card h2 {
+  font-family: var(--font-grid), sans-serif;
+  font-weight: 900;
+  font-size: 1.15rem;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.project-number {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.project-number strong {
+  font-family: var(--font-grid), sans-serif;
+  font-weight: 900;
+  font-size: 1.35rem;
+}
+
+.project-number .hand {
+  font-size: 1.25rem;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sketch {
+  width: 100%;
+  height: auto;
+  border-bottom: 1px dashed var(--ink-faint);
+  padding-bottom: 8px;
+}
+
+.sketch path,
+.sketch rect,
+.sketch circle {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sketch .sketch-fill {
+  fill: var(--pencil);
+  fill-opacity: 0.35;
+}
+
+.entry-list {
+  display: grid;
+  gap: 14px;
+  max-width: 44rem;
+}
+
+.entry {
+  padding: 14px 18px;
+}
+
+.entry h3 {
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.entry .hand {
+  font-size: 1.15rem;
+  margin-top: 4px;
+}
+
+.puzzle-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--sq);
+}
+
+.puzzle-tile {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 14px;
+}
+
+/* --- Footer --------------------------------------------------------------- */
+
+.site-footer {
+  width: min(1040px, 100% - 32px);
+  margin: 0 auto;
+  padding: var(--sq) 0 calc(var(--sq) * 1.5);
+  border-top: 2px solid var(--ink);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.site-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.site-footer-links a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.site-footer-links a:hover {
+  color: var(--pen);
+}
+
+@media (max-width: 640px) {
+  :root {
+    --sq: 20px;
+  }
+
+  .name-grid {
+    transform: scale(0.78);
+    transform-origin: top left;
+    margin-right: -78px;
+    margin-bottom: -78px;
+  }
+
+  .name-corner .title-photo {
+    width: 150px;
+  }
+
+  .name-clues {
+    padding-top: 0;
+  }
+}
+
+.resume-download {
+  margin: 16px 0 24px;
+}
+
+.resume-download a {
+  color: var(--ink);
+  text-decoration: none;
 }

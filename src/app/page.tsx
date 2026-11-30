@@ -1,43 +1,58 @@
-"use client";
-
-import { useState } from "react";
-import { TriangleField } from "@/components/canvas/TriangleField";
-import { WaveField } from "@/components/canvas/WaveField";
-import { ProjectsSection } from "@/components/ProjectsSection";
-import { SkillsSection } from "@/components/SkillsSection";
-import { InterestsSection } from "@/components/InterestsSection";
-import { bio, tagline } from "@/lib/content";
+import Link from "next/link";
+import { NameCrossword } from "@/components/NameCrossword";
+import { Squares } from "@/components/Squares";
+import { clues, now, tagline } from "@/lib/content";
 
 /**
- * Home: a full-page field of flippable triangles behind a content card.
- * Clicking a triangle flips it; the name is etched into red tiles across the
- * top (see TriangleField), and the card starts just below it. Sections reveal one after another.
+ * The title page: the name as a crossword, a taped-in photo, one line, and
+ * a clue list whose answers are the pages behind it (docs/home-page.md).
  */
-export default function Home() {
-  const [skillsActive, setSkillsActive] = useState(false);
-  const [interestsActive, setInterestsActive] = useState(false);
+export default function TitlePage() {
+  const across = clues.filter((clue) => clue.direction === "Across");
+  const down = clues.filter((clue) => clue.direction === "Down");
 
   return (
-    <>
-      <WaveField />
-      <TriangleField />
-      <main
-        className="relative z-10 flex flex-1 flex-col items-center px-6 pb-16"
-        style={{ paddingTop: "calc(var(--name-bottom, 30vh) + 40px)" }}
-      >
-        <div
-          data-no-flip
-          className="after-intro w-full max-w-3xl rounded-xl bg-paper-raised/90 p-8 shadow-sm backdrop-blur-sm sm:p-12"
-        >
-          <p className="label">{tagline}</p>
-          {/* The visible name is etched into the triangle tiles above. */}
-          <h1 className="sr-only">Matthew DaSilva</h1>
-          <p className="mt-3 max-w-xl text-lg">{bio}</p>
-          <ProjectsSection active onDone={() => setSkillsActive(true)} />
-          <SkillsSection active={skillsActive} onDone={() => setInterestsActive(true)} />
-          <InterestsSection active={interestsActive} />
-        </div>
-      </main>
-    </>
+    <main className="page title-page">
+      <section className="title-top">
+        <NameCrossword
+          corner={
+            <div className="title-photo taped" aria-label="Photo of Matthew (placeholder)">
+              <div className="title-photo-image">
+                <span className="label">photo here</span>
+              </div>
+              <p className="hand title-photo-note">← that&apos;s me</p>
+            </div>
+          }
+        />
+      </section>
+
+      <section className="title-intro">
+        <p className="title-tagline">{tagline}</p>
+        <p className="hand">{now}</p>
+      </section>
+
+      <nav className="clue-index" aria-label="Pages">
+        {[
+          ["Across", across],
+          ["Down", down],
+        ].map(([direction, list]) => (
+          <div key={direction as string} className="clue-column">
+            <h2 className="label clue-direction">{direction as string}</h2>
+            <ol>
+              {(list as typeof clues).map((clue) => (
+                <li key={clue.href}>
+                  <Link href={clue.href} className="clue-link">
+                    <span className="clue-text">
+                      <span className="clue-number">{clue.number}</span> {clue.clue} <span className="clue-count">({clue.answer.length})</span>
+                    </span>
+                    <Squares word={clue.answer} size={26} flip={false} label={`${clue.answer.toLowerCase()} page`} />
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </nav>
+    </main>
   );
 }
