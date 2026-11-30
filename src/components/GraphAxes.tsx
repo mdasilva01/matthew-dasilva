@@ -11,7 +11,6 @@ import { curveFor, traceMarkup, type Frame, type Trace } from "@/lib/hoverGraphi
 // while the hover lasts, then keeps its length and slides along its curve
 // until it has left the page.
 
-const SPEED = 170; // px per second along a curve
 const ARROW = 8; // arrowhead length, px
 
 type Layout = { sq: number; originX: number; originY: number; width: number; height: number; left: number; right: number; top: number; bottom: number };
@@ -70,7 +69,7 @@ export function GraphAxes() {
       traces.current.forEach((trace) => (trace.growing = false));
       // With reduced motion, a hover just shows a long stretch of the curve,
       // still, until it ends.
-      traces.current.push({ graphic, head: reducedMotion ? width * 1.5 : 0, tail: 0, growing: true });
+      traces.current.push({ graphic, head: reducedMotion ? width * 1.5 : 0, tail: 0, growing: true, age: 0 });
       draw();
     };
     const stop = () => {
@@ -102,14 +101,16 @@ export function GraphAxes() {
       const dt = Math.min(0.5, (now - last) / 1000);
       last = now;
       if (traces.current.length && !reducedMotion) {
-        const move = SPEED * dt;
         traces.current.forEach((trace) => {
+          const move = curveFor(trace.graphic, frame).speed(trace.age) * dt;
+          trace.age += dt;
           trace.head += move;
-          // Let go: the tail follows at the same speed, so the length holds.
+          // Let go: the tail moves by the same distance along the curve, so
+          // the length holds.
           if (!trace.growing) trace.tail += move;
         });
-        // Gone once the tail has left the page.
-        traces.current = traces.current.filter((trace) => !curveFor(trace.graphic, frame).gone(trace.tail));
+        // Gone once the tail has run off the end of the curve (off the page).
+        traces.current = traces.current.filter((trace) => trace.tail < curveFor(trace.graphic, frame).length);
         draw();
       }
       frameId = requestAnimationFrame(tick);
