@@ -17,6 +17,9 @@ export const tagline = "ML engineer, maths person, crossword setter.";
 // One line on what's happening this month.
 export const now = "Now: teaching a synth to make the sound you describe.";
 
+/** What hovering a clue draws on the title page's axes (GraphAxes). */
+export type Graphic = "sine" | "eight" | "exponential" | "loops" | "parabola" | "stairs" | "swirl";
+
 /** A page on the title page's clue list: its answer is the page's name. */
 export type Clue = {
   number: number;
@@ -24,16 +27,17 @@ export type Clue = {
   clue: string;
   answer: string;
   href: string;
+  graphic: Graphic;
 };
 
 export const clues: Clue[] = [
-  { number: 3, direction: "Across", clue: "Things I've built", answer: "PROJECTS", href: "/projects" },
-  { number: 5, direction: "Across", clue: "Sounds and scores", answer: "MUSIC", href: "/music" },
-  { number: 7, direction: "Across", clue: "One page, the whole story", answer: "RESUME", href: "/resume" },
-  { number: 9, direction: "Across", clue: "Problems I set", answer: "TEACHING", href: "/teaching" },
-  { number: 4, direction: "Down", clue: "Grids and groups to solve", answer: "PUZZLES", href: "/puzzles" },
-  { number: 6, direction: "Down", clue: "Notes and write-ups", answer: "WRITING", href: "/writing" },
-  { number: 8, direction: "Down", clue: "Who's this?", answer: "ABOUT", href: "/about" },
+  { number: 3, direction: "Across", clue: "Things I've built", answer: "PROJECTS", href: "/projects", graphic: "eight" },
+  { number: 5, direction: "Across", clue: "Sounds and scores", answer: "MUSIC", href: "/music", graphic: "sine" },
+  { number: 7, direction: "Across", clue: "One page, the whole story", answer: "RESUME", href: "/resume", graphic: "exponential" },
+  { number: 9, direction: "Across", clue: "Problems I set", answer: "TEACHING", href: "/teaching", graphic: "parabola" },
+  { number: 4, direction: "Down", clue: "Grids and groups to solve", answer: "PUZZLES", href: "/puzzles", graphic: "stairs" },
+  { number: 6, direction: "Down", clue: "Notes and write-ups", answer: "WRITING", href: "/writing", graphic: "loops" },
+  { number: 8, direction: "Down", clue: "Who's this?", answer: "ABOUT", href: "/about", graphic: "swirl" },
 ];
 
 export function clueFor(href: string): Clue {

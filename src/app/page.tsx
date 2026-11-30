@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GraphAxes } from "@/components/GraphAxes";
 import { NameCrossword } from "@/components/NameCrossword";
 import { Squares } from "@/components/Squares";
 import { clues, now, tagline } from "@/lib/content";
@@ -13,6 +14,7 @@ export default function TitlePage() {
 
   return (
     <main className="page title-page">
+      <GraphAxes />
       <section className="title-top">
         <NameCrossword
           corner={
@@ -41,7 +43,8 @@ export default function TitlePage() {
             <ol>
               {(list as typeof clues).map((clue) => (
                 <li key={clue.href}>
-                  <Link href={clue.href} className="clue-link">
+                  {/* Hovering a clue draws its graphic on the page's axes (GraphAxes). */}
+                  <Link href={clue.href} className="clue-link" data-graphic={clue.graphic}>
                     <span className="clue-text">
                       <span className="clue-number">{clue.number}</span> {clue.clue} <span className="clue-count">({clue.answer.length})</span>
                     </span>
