@@ -7,6 +7,10 @@
  * at p = 0: while the hover lasts, its head moves along and it grows; after,
  * head and tail move at the same speed, so it keeps its length all the way
  * until it has left the page. So each trace is as long as one hover lasted.
+ *
+ * Every curve takes the same time to cross: its speed is its length on the
+ * page over CROSSING_SECONDS, so a trace leaves that long after the hover
+ * ends, whichever graphic it is.
  */
 
 import type { Graphic } from "./content";
@@ -20,18 +24,18 @@ export type Frame = {
   height: number;
 };
 
-export type Trace = { graphic: Graphic; head: number; tail: number; growing: boolean; age: number };
+export type Trace = { graphic: Graphic; head: number; tail: number; growing: boolean };
 
 export type Curve = {
   /** The point p px along the curve. */
   at: (p: number) => [number, number];
   /** The curve's length on the page: a trace whose tail passes it is gone. */
   length: number;
-  /** Speed along the curve, px per second, for a trace this old (s). */
-  speed: (age: number) => number;
+  /** Speed along the curve, px per second. */
+  speed: number;
 };
 
-const SPEED = 170; // px per second along a curve
+const CROSSING_SECONDS = 10;
 
 type Point = [number, number];
 
@@ -40,7 +44,7 @@ type Point = [number, number];
  * while `keep(point)` holds, with their running length, so `at(p)` finds
  * the point p px along it (between two table points, in a straight line).
  */
-function tabulate(raw: (u: number) => Point, from: number, du: number, keep: (point: Point) => boolean, speed: Curve["speed"] = () => SPEED): Curve {
+function tabulate(raw: (u: number) => Point, from: number, du: number, keep: (point: Point) => boolean): Curve {
   const points: Point[] = [raw(from)];
   const lengths = [0];
   for (let u = from + du; points.length < 20000; u += du) {
@@ -64,7 +68,7 @@ function tabulate(raw: (u: number) => Point, from: number, du: number, keep: (po
     const f = (p - lengths[lo]) / (lengths[hi] - lengths[lo] || 1);
     return [points[lo][0] + f * (points[hi][0] - points[lo][0]), points[lo][1] + f * (points[hi][1] - points[lo][1])];
   };
-  return { at, length, speed };
+  return { at, length, speed: length / CROSSING_SECONDS };
 }
 
 // Curves are built once per layout and reused every frame.
@@ -88,8 +92,7 @@ function buildCurve(graphic: Graphic, frame: Frame): Curve {
       return tabulate((x) => [x, oy - 2 * sq * Math.sin((2 * Math.PI * (x - ox)) / (8 * sq))], left, 1, onPageX);
 
     // The cam's figure-eight (a 1:2 Lissajous curve), drifting right as it
-    // traces, so sideways ∞s chain across the page. Traced fast, so the pen
-    // whips up and down.
+    // traces, so sideways ∞s chain across the page.
     case "eight": {
       const a = 4 * sq; // half the width of an eight: wide
       const tall = 2 * sq; // half its height
@@ -98,8 +101,7 @@ function buildCurve(graphic: Graphic, frame: Frame): Curve {
         (t) => [left + a + drift * t - a * Math.cos(t), oy - tall * Math.sin(2 * t)],
         0,
         0.01,
-        ([x]) => x - 2 * a <= width + sq,
-        () => SPEED * 2.6
+        ([x]) => x - 2 * a <= width + sq
       );
     }
 
@@ -114,8 +116,7 @@ function buildCurve(graphic: Graphic, frame: Frame): Curve {
     case "loops": {
       const roll = 0.5 * sq; // px the baseline advances per radian
       const loop = 1.2 * sq; // loop radius
-      // Written quickly: loops make a long path for the ground they cover.
-      return tabulate((t) => [left + roll * t - loop * Math.sin(t), oy - loop * Math.cos(t)], 0, 0.02, ([x]) => x - 2 * loop <= width + sq, () => SPEED * 1.8);
+      return tabulate((t) => [left + roll * t - loop * Math.sin(t), oy - loop * Math.cos(t)], 0, 0.02, ([x]) => x - 2 * loop <= width + sq);
     }
 
     // y = x², vertex at the origin: in from the top left, down through the
@@ -134,9 +135,7 @@ function buildCurve(graphic: Graphic, frame: Frame): Curve {
     }
 
     // A swirl out of the origin: a logarithmic spiral, widening by e^0.25 a
-    // radian. Its outer turns are long, so it speeds up the longer it runs
-    // (head and tail alike, so the length holds) and is off the page within
-    // a few seconds.
+    // radian, until it's past the page's farthest corner.
     case "swirl": {
       const start = 6; // px from the origin
       const widen = 0.25;
@@ -148,8 +147,7 @@ function buildCurve(graphic: Graphic, frame: Frame): Curve {
         },
         0,
         0.004,
-        ([x, y]) => Math.hypot(x - ox, y - oy) <= far,
-        (age) => SPEED * (1 + 1.6 * age)
+        ([x, y]) => Math.hypot(x - ox, y - oy) <= far
       );
     }
   }

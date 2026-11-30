@@ -69,7 +69,7 @@ export function GraphAxes() {
       traces.current.forEach((trace) => (trace.growing = false));
       // With reduced motion, a hover just shows a long stretch of the curve,
       // still, until it ends.
-      traces.current.push({ graphic, head: reducedMotion ? width * 1.5 : 0, tail: 0, growing: true, age: 0 });
+      traces.current.push({ graphic, head: reducedMotion ? width * 1.5 : 0, tail: 0, growing: true });
       draw();
     };
     const stop = () => {
@@ -102,8 +102,7 @@ export function GraphAxes() {
       last = now;
       if (traces.current.length && !reducedMotion) {
         traces.current.forEach((trace) => {
-          const move = curveFor(trace.graphic, frame).speed(trace.age) * dt;
-          trace.age += dt;
+          const move = curveFor(trace.graphic, frame).speed * dt;
           trace.head += move;
           // Let go: the tail moves by the same distance along the curve, so
           // the length holds.
