@@ -53,7 +53,7 @@ export const contact = [
 export const bio = [
   "I'm an ML engineer at KL Convergence, building models that predict costs for warehouse storage. (TODO: how to describe this publicly.)",
   "I studied maths and computer science at Brown, where I TA'd NLP, ran Brown Student Radio's archive, and wrote the Brown Political Review's crosswords.",
-  "I make music, including the score for the Ivy Film Festival trailer, and lately I've been building Foliage, a synth in the browser, and teaching it to make the sound you describe.",
+  "I make music as doormatt, including the score for the Ivy Film Festival trailer, and lately I've been building Foliage, a synth in the browser, and teaching it to make the sound you describe.",
 ];
 
 export const interests = [
@@ -130,11 +130,28 @@ export const projects: Project[] = [
   },
 ];
 
-export const music = {
-  intro: "I produce my own music, and this past year I wrote the score for the Ivy Film Festival trailer.",
+// `embed`: play the link on the page, in Instagram's or SoundCloud's own player.
+export type MusicPiece = { title: string; role: string; year: string; note: string; link?: { label: string; href: string }; embed?: "instagram" | "soundcloud" };
+
+export const music: { intro: string; pieces: MusicPiece[] } = {
+  intro: "I make music as doormatt, and this past year I wrote the score for the Ivy Film Festival trailer.",
   pieces: [
-    { title: "Ivy Film Festival trailer", role: "Original score", year: "2026", note: "TODO: link and check with the festival before embedding." },
-    { title: "Your tracks", role: "Producer", year: "", note: "TODO: which tracks, and where they're hosted (Spotify, SoundCloud, Bandcamp)." },
+    {
+      title: "Ivy Film Festival 2026 trailer",
+      role: "Original score",
+      year: "2026",
+      note: "The trailer for the festival's 2026 Official Selection.",
+      link: { label: "Watch on Instagram", href: "https://www.instagram.com/p/DXE3sk6B25z/" },
+      embed: "instagram",
+    },
+    {
+      title: "doormatt",
+      role: "Producer · my own tracks",
+      year: "",
+      note: "Songs I make on my own.",
+      link: { label: "More on SoundCloud", href: "https://soundcloud.com/mattd-07" },
+      embed: "soundcloud",
+    },
     { title: "Brown Student Radio", role: "Weekly show and playlists", year: "2022–2026", note: "TODO: a playlist or two." },
     { title: "Foliage", role: "Synth, in the browser", year: "2026", note: "Play it, and a few sounds made with it." },
   ],

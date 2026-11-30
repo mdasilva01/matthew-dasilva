@@ -583,3 +583,41 @@ a {
   color: var(--ink);
   text-decoration: none;
 }
+
+.entry-link {
+  margin-top: 8px;
+}
+
+.entry-link a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.entry-link a:hover {
+  color: var(--pen);
+}
+
+/* Instagram's player, centred in its card at its own width (up to 540px). */
+.instagram-embed {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+}
+
+.instagram-embed .instagram-media {
+  width: 100%;
+  max-width: 540px;
+  margin: 0 !important;
+}
+
+/* SoundCloud's track list, full card width. */
+.soundcloud-embed {
+  margin-top: 14px;
+}
+
+.soundcloud-embed iframe {
+  display: block;
+  width: 100%;
+  height: 360px;
+  border: 0;
+}
