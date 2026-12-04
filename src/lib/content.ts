@@ -46,12 +46,11 @@ export function clueFor(href: string): Clue {
   return clue;
 }
 
-// TODO: real addresses.
 export const contact = [
-  { label: "Email", href: "#" },
-  { label: "GitHub", href: "#" },
-  { label: "LinkedIn", href: "#" },
-  { label: "Resume (PDF)", href: "#" },
+  { label: "Email", href: "mailto:matthewdasilva001@gmail.com" },
+  { label: "GitHub", href: "https://github.com/mdasilva01" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/matthew-n-dasilva/" },
+  { label: "Resume (PDF)", href: "#" }, // TODO: the PDF, in public/
 ];
 
 export const bio = [
@@ -95,7 +94,7 @@ export const projects: Project[] = [
   {
     slug: "cam",
     title: "Trajectory to cam",
-    year: "", // TODO
+    year: "2026",
     hook: "Draw any closed path, and get a 3D-printable cam whose follower traces it: splines, optimization and a full export pipeline to STL.",
     number: "∞ → STL",
     numberNote: "any path, printed",
@@ -105,7 +104,7 @@ export const projects: Project[] = [
   {
     slug: "subway",
     title: "NYC subway forecasting",
-    year: "", // TODO
+    year: "2025",
     hook: "Predicting hourly traffic at 426 stations with a spatio-temporal graph network, built from messy turnstile, route and weather data.",
     number: "0.08",
     numberNote: "MAE on 2024",
@@ -135,7 +134,16 @@ export const projects: Project[] = [
 ];
 
 // `embed`: play the link on the page, in Instagram's or SoundCloud's own player.
-export type MusicPiece = { title: string; role: string; year: string; note: string; link?: { label: string; href: string }; embed?: "instagram" | "soundcloud" };
+// `playlists`: Spotify playlists, each in Spotify's compact player.
+export type MusicPiece = {
+  title: string;
+  role: string;
+  year: string;
+  note: string;
+  link?: { label: string; href: string };
+  embed?: "instagram" | "soundcloud";
+  playlists?: { title: string; href: string }[];
+};
 
 export const music: { intro: string; pieces: MusicPiece[] } = {
   intro: "I make music as doormatt, and this past year I wrote the score for the Ivy Film Festival trailer.",
@@ -156,7 +164,17 @@ export const music: { intro: string; pieces: MusicPiece[] } = {
       link: { label: "More on SoundCloud", href: "https://soundcloud.com/mattd-07" },
       embed: "soundcloud",
     },
-    { title: "Brown Student Radio", role: "Weekly show and playlists", year: "2022–2026", note: "TODO: a playlist or two." },
+    {
+      title: "Brown Student Radio",
+      role: "Weekly show and playlists",
+      year: "2022–2026",
+      note: "A few of the playlists from my show.",
+      playlists: [
+        { title: "WHO PRODUCED THIS??", href: "https://open.spotify.com/playlist/2zje173tueYG65zmZaFaU0" },
+        { title: "Days of the Week", href: "https://open.spotify.com/playlist/4H6kvZXjVW59hm92l6bWuX" },
+        { title: "Whiplash", href: "https://open.spotify.com/playlist/4phB6KzfcJK0So3ISXoNCE" },
+      ],
+    },
     { title: "Foliage", role: "Synth, in the browser", year: "2026", note: "Play it, and a few sounds made with it." },
   ],
 };

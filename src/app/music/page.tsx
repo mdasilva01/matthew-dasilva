@@ -1,6 +1,7 @@
 import { InstagramEmbed } from "@/components/InstagramEmbed";
 import { PageFrame } from "@/components/PageFrame";
 import { SoundCloudEmbed } from "@/components/SoundCloudEmbed";
+import { SpotifyEmbed } from "@/components/SpotifyEmbed";
 import { music } from "@/lib/content";
 
 export const metadata = { title: "Music · Matthew DaSilva" };
@@ -18,7 +19,10 @@ export default function MusicPage() {
               {piece.year && ` · ${piece.year}`}
             </p>
             <h3>{piece.title}</h3>
-            <p className={piece.link ? undefined : "hand"}>{piece.note}</p>
+            <p className={piece.link || piece.playlists ? undefined : "hand"}>{piece.note}</p>
+            {piece.playlists?.map((playlist) => (
+              <SpotifyEmbed key={playlist.href} url={playlist.href} title={`${playlist.title} on Spotify`} />
+            ))}
             {piece.link && piece.embed === "instagram" && <InstagramEmbed url={piece.link.href} label={piece.link.label} />}
             {piece.link && piece.embed === "soundcloud" && <SoundCloudEmbed url={piece.link.href} title={`${piece.title} on SoundCloud`} />}
             {piece.link && !piece.embed && (
