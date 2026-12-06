@@ -2,7 +2,7 @@
 
 A running list for the personal site (this repo). Sketches, not decisions.
 
-**Who it's for:** data science and ML teams (Spotify first), and anyone curious. A reviewer should leave knowing three things: you build real ML, you measure things properly, and you make things nobody else would (synths, puzzles).
+**Who it's for:** ML engineering teams first (Spotify ML Engineer: personalization, recommendations, audio), data science teams too, and anyone curious. Lean ML engineering (decided December 2026). A reviewer should leave knowing three things: you build real ML systems, you measure things properly, and you make things nobody else would (synths, puzzles, a cam that draws).
 
 ## Next time, in order
 
@@ -16,7 +16,7 @@ A running list for the personal site (this repo). Sketches, not decisions.
    - **Clue order and weight:** Projects first; Projects and Writing feel like the main event (longer, more serious pages); Music, Puzzles and Teaching lighter.
    - **About ties it together:** a short "why": music and puzzles for the same reason as ML, finding structure in things people make.
 4. **Project pages:** each card opens its own page: the problem, what you did, results with the number, what you'd do next, links. A reviewer should be able to read one in two minutes. Foliage links to the live synth.
-5. **Puzzles:** build the crossword player, then the grouping player (see below). Needs the Crosserville exports first.
+5. **Puzzles:** the crossword player is built (December 2026); add the real puzzles once they're exported from Crosserville (see below).
 6. **Teaching page:** the problem sets (only ones that are yours to share), maybe one worked example with red-pen notes.
 7. **Resume page:** the web version of the one-page DS/ML resume, from the same content as the PDF.
 8. **Before launch:** fast first load, keyboard navigation, screen-reader labels, a phone pass, a real README, then push and deploy.
@@ -25,9 +25,8 @@ A running list for the personal site (this repo). Sketches, not decisions.
 ## Where it is now
 
 - **Look:** a puzzle-maker's notebook (decided and built; design notes in [home-page.md](home-page.md)): graph paper, ink, crossword squares, red pen.
-- **Title page:** the name as a crossword (DASILVA down, MATTHEW across, squares flipping in), the photo (the pigeon one) turning over from its blank back as the name flips, then taped down, the tagline and a "Now" line, and a clue-list index whose answers open the pages.
-- **Clue split:** Across is the professional side (3 Projects, 5 Teaching, 7 Resume, 9 About); Down is the made-for-fun side (4 Music, 6 Puzzles, 8 Writing).
-- **Axes and hover graphics:** unlabelled x and y axes crossing at the page's centre. Hovering a clue (its text and squares only) draws its curve in red pen (`lib/hoverGraphics.ts`): Projects figure-eights, Music sine, Resume eˣ, Teaching parabola, Puzzles stairs, Writing loops, About a swirl. Each hover is a new trace, as long as the hover lasted, keeping that length as it moves; every one leaves the page 10 s after the hover ends.
+- **Title page:** one crossword (Matthew's layout, December 2026, 13 x 17): the name and every page interlock. Down: 1 PROJECTS, 2 RESUME, 3 DASILVA, 5 WRITING, 6 MUSIC; Across: 4 MATTHEW, 7 PUZZLES, 8 TEACHING. Numbers are worked out from the layout (`gridWords` in `content.ts`). Page answers sit in pencil, the name in ink; pointing at a word (in the grid or its clue) inks it on yellow and draws its graphic; clicking opens the page; a shared square keeps the word you came in on. Clues sit in a column on the left, the grid on the right. The photo (pink bow tie, December 2026) and the tagline and "Now" line share the grid's empty top-right corner, between RESUME/WRITING and TEACHING; the photo turns over from its blank back as the squares flip in, then is taped down. Below: About (bio and interests). There is no separate About page any more. On phones: grid, then photo and tagline, then clues.
+- **Axes and hover graphics:** unlabelled x and y axes crossing at the page's centre, now hidden (only the red-pen curves show; `display: none` on `.graph-axes .axis` in globals.css). Hovering a clue (its text and squares only) draws its curve in red pen (`lib/hoverGraphics.ts`): Projects figure-eights, Music sine, Resume eˣ, Teaching parabola, Puzzles stairs, Writing loops (the swirl is unused since About moved onto the title page). Each hover is a new trace, as long as the hover lasted, keeping that length as it moves; every one leaves the page 10 s after the hover ends.
 - **Pages:** Projects (cards with pencil sketches, red-pen circled numbers, and links: the STR poster PDF, the subway report PDF and code), Music (the Ivy Film Festival trailer, doormatt's SoundCloud and three Brown Student Radio playlists, all playing on the page), Puzzles, Writing, Teaching, Resume and About (with the photo): drafts, with TODOs where your input is needed.
 - **Footer:** real email, GitHub and LinkedIn links; the resume PDF link is still a placeholder.
 - **The old industrial theme** is kept in a git stash ("Industrial theme…") in case it's ever wanted.
@@ -68,13 +67,12 @@ What we found when we reran the team's model, and what to do with it. Scripts, r
 
 ## Puzzles section
 
-Play the puzzles you've made, on the site.
+Play the crosswords you've made, on the site. (Word-grouping puzzles: dropped, December 2026.)
 
-- **Which:** 3 big crosswords (of the 4), 3 minis, and 3 word-grouping puzzles.
-- **Grouping puzzles:** the 16-words-into-4-groups mechanic, but under your own name and look, not "Connections" or the NYT's colours. Name ideas: "Four Fours", "Bundles". Rules: pick 4 and submit, 4 lives, a "one away" hint, shuffle, solved groups lock in with their name, difficulty shown your own way.
-- **Crossword player (built here, matching the site):** click a square to select it (again to switch Across and Down), type, Backspace, arrows and Tab, the current clue highlighted, check and reveal (square, word, puzzle), a timer, progress saved in the browser, a finish moment (tiles flipping).
-- **Phones:** tap-friendly grid and an on-screen letter keyboard, so the phone's keyboard doesn't cover the grid.
-- **Data:** one JSON file per puzzle. Crosswords converted from Crosserville exports (`.puz` or `.ipuz`); grouping puzzles written by hand: `{ title, groups: [{ name, words: [4], level }] }`.
-- **Rights:** puzzles first published in the Brown Political Review: check with them, or at least credit "Originally published in the Brown Political Review".
+- **Which:** five big crosswords and three minis.
+- **Built:** `/puzzles` shelves (Crosswords, Minis) with a little picture of each grid; `/puzzles/<slug>` plays one (`src/components/CrosswordPlayer.tsx`): click a square (click again to turn Across/Down), type, Backspace, arrows, Tab / Shift+Tab between clues, Space turns; the current clue in yellow, the crossing clue marked; check and reveal by square, word or puzzle (wrong = red-pen slash, revealed = red corner); a timer that pauses when the tab is hidden; progress saved in the browser; the squares turn over when it's solved. Touch screens get an on-screen keyboard. Squares are 80px in a mini, 36px in a 15 x 15.
+- **Adding one:** export from Crosserville as **.ipuz** (keeps shaded and circled squares; .puz works too but loses them), then `node scripts/puz-to-json.mjs "Name.ipuz" my-slug > src/content/puzzles/my-slug.json`, import it in `src/lib/puzzles.ts` and add it to `allPuzzles`. The converter warns if a clue number doesn't match the grid. Crosserville leaves the author blank: add `"author": "Matthew DaSilva"`. Rebuses aren't carried over.
+- **On the site (December 2026):** five 15 x 15s: EGO (shaded alter egos: KENT, PARKER, STRANGE, WAYNE), Thresholds (18 shaded squares), Fiction (circled BELOVED, NIGHT, EMMA), Rituals (circled BPR) and Parallels (PARALLEL PARKS; ran April 8, 2025); and three minis: Brown Dining (6 x 6), Double Speak (6 x 6) and Cool Down (7 x 7). All made by Matthew alone. The five big ones ran in the Brown Political Review and their pages say so; the minis were never published (no credit line). The sample mini is gone.
+- **Rights:** the five big crosswords were first published in the Brown Political Review: credited in each puzzle's `note`; worth a heads-up to BPR before the site goes public.
 - **Maybe:** opt-in, anonymous solve stats ("hardest clues", average times). A small data-science touch that fits.
-- **Needed from you:** the chosen puzzles exported from Crosserville, and each grouping puzzle's groups, words and order of difficulty.
+- **Adding more later:** export from Crosserville as `.ipuz` and run the converter. Matthew has an older converter somewhere near his BPR files; not on this Mac as of December 2026.

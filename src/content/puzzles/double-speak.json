@@ -1,0 +1,32 @@
+{
+  "slug": "double-speak",
+  "kind": "mini",
+  "title": "Double Speak",
+  "author": "Matthew DaSilva",
+  "grid": [
+    "..PTA.",
+    "GRAIL.",
+    "POMPOM",
+    "THETHE",
+    ".ALOAD",
+    ".NAP.."
+  ],
+  "clues": {
+    "across": {
+      "1": "Middle school org.",
+      "4": "Holy _____",
+      "6": "Cheerleader's accessory",
+      "8": "British rock band",
+      "9": "Tons (of)",
+      "10": "Short snooze"
+    },
+    "down": {
+      "1": "Actress Anderson",
+      "2": "First-rate",
+      "3": "Honolulu hello",
+      "4": "Chat letters",
+      "5": "\"Shark Tank\" investor Oza",
+      "7": "___ school"
+    }
+  }
+}

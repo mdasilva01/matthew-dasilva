@@ -1,0 +1,32 @@
+{
+  "slug": "brown-dining",
+  "kind": "mini",
+  "title": "Brown Dining",
+  "author": "Matthew DaSilva",
+  "grid": [
+    "ABRA..",
+    "GLAND.",
+    "OUTDID",
+    ".STRAY",
+    ".HYENA",
+    "...WAD"
+  ],
+  "clues": {
+    "across": {
+      "1": "Classic spell opener",
+      "5": "Secretor",
+      "7": "Surpassed",
+      "9": "Unhoused, as a dog",
+      "10": "Silly scavenger",
+      "11": "Gum glob"
+    },
+    "down": {
+      "1": "It follows a long time?",
+      "2": "Pink",
+      "3": "Rodent-infested, say",
+      "4": "Infamous Jackson",
+      "6": "People's princess",
+      "8": "Twosome"
+    }
+  }
+}

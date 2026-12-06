@@ -6,12 +6,6 @@
 
 export const name = { first: "MATTHEW", last: "DASILVA" };
 
-// The name crossword's clues (1 Down is DASILVA, 2 Across is MATTHEW).
-export const nameClues = {
-  down: "Brown maths and CS grad, and crossword setter (7)",
-  across: "Builds models, synths and puzzles (7)",
-};
-
 export const tagline = "ML engineer, maths person, crossword setter.";
 
 // One line on what's happening this month.
@@ -20,7 +14,51 @@ export const now = "Now: teaching a synth to make the sound you describe.";
 /** What hovering a clue draws on the title page's axes (GraphAxes). */
 export type Graphic = "sine" | "eight" | "exponential" | "loops" | "parabola" | "stairs" | "swirl";
 
-/** A page on the title page's clue list: its answer is the page's name. */
+/**
+ * The title page is one crossword: the name and every page's answer,
+ * interlocking (laid out by Matthew, December 2026). Rows and columns count
+ * from 0 at the top left of a 13 x 17 grid. Words with an `href` are pages;
+ * MATTHEW and DASILVA are the name. Numbers are worked out from the layout,
+ * as in a real crossword (gridNumbers below).
+ */
+export type GridWord = {
+  answer: string;
+  row: number;
+  col: number;
+  direction: "Across" | "Down";
+  clue: string;
+  href?: string;
+  graphic?: Graphic;
+};
+
+export const GRID = { rows: 13, cols: 17 };
+
+export const gridWords: GridWord[] = [
+  { answer: "PROJECTS", row: 0, col: 6, direction: "Down", clue: "Things I've built", href: "/projects", graphic: "eight" },
+  { answer: "RESUME", row: 1, col: 8, direction: "Down", clue: "One page, the whole story", href: "/resume", graphic: "exponential" },
+  { answer: "DASILVA", row: 5, col: 4, direction: "Down", clue: "Brown maths and CS grad, and crossword setter" },
+  { answer: "MATTHEW", row: 6, col: 3, direction: "Across", clue: "Builds models, synths and puzzles" },
+  { answer: "WRITING", row: 6, col: 9, direction: "Down", clue: "Notes and write-ups", href: "/writing", graphic: "loops" },
+  { answer: "MUSIC", row: 8, col: 1, direction: "Down", clue: "Sounds and scores", href: "/music", graphic: "sine" },
+  { answer: "PUZZLES", row: 9, col: 0, direction: "Across", clue: "Grids to solve", href: "/puzzles", graphic: "stairs" },
+  { answer: "TEACHING", row: 9, col: 9, direction: "Across", clue: "Problems I set", href: "/teaching", graphic: "parabola" },
+];
+
+export function cellsOf(word: GridWord): [number, number][] {
+  return [...word.answer].map((_, i) => (word.direction === "Across" ? [word.row, word.col + i] : [word.row + i, word.col]));
+}
+
+/** Crossword numbering: start squares numbered in reading order. */
+export function gridNumbers(words: GridWord[] = gridWords): Map<string, number> {
+  const starts = [...new Set(words.map((w) => `${w.row},${w.col}`))].sort((a, b) => {
+    const [ra, ca] = a.split(",").map(Number);
+    const [rb, cb] = b.split(",").map(Number);
+    return ra - rb || ca - cb;
+  });
+  return new Map(starts.map((key, i) => [key, i + 1]));
+}
+
+/** A page's clue: its number and direction in the title-page grid. */
 export type Clue = {
   number: number;
   direction: "Across" | "Down";
@@ -30,15 +68,17 @@ export type Clue = {
   graphic: Graphic;
 };
 
-export const clues: Clue[] = [
-  { number: 3, direction: "Across", clue: "Things I've built", answer: "PROJECTS", href: "/projects", graphic: "eight" },
-  { number: 5, direction: "Across", clue: "Problems I set", answer: "TEACHING", href: "/teaching", graphic: "parabola" },
-  { number: 7, direction: "Across", clue: "One page, the whole story", answer: "RESUME", href: "/resume", graphic: "exponential" },
-  { number: 9, direction: "Across", clue: "Who's this?", answer: "ABOUT", href: "/about", graphic: "swirl" },
-  { number: 4, direction: "Down", clue: "Sounds and scores", answer: "MUSIC", href: "/music", graphic: "sine" },
-  { number: 6, direction: "Down", clue: "Grids and groups to solve", answer: "PUZZLES", href: "/puzzles", graphic: "stairs" },
-  { number: 8, direction: "Down", clue: "Notes and write-ups", answer: "WRITING", href: "/writing", graphic: "loops" },
-];
+const numbers = gridNumbers();
+export const clues: Clue[] = gridWords
+  .filter((w) => w.href)
+  .map((w) => ({
+    number: numbers.get(`${w.row},${w.col}`)!,
+    direction: w.direction,
+    clue: w.clue,
+    answer: w.answer,
+    href: w.href!,
+    graphic: w.graphic!,
+  }));
 
 export function clueFor(href: string): Clue {
   const clue = clues.find((item) => item.href === href);
@@ -190,9 +230,3 @@ export const teaching = [
 export const writing = [
   { title: "Describe a sound", status: "In progress", note: "Teaching a synth to make the sound you describe, and measuring how well it listens." },
 ];
-
-export const puzzles = {
-  crosswords: ["Big crossword 1", "Big crossword 2", "Big crossword 3"],
-  minis: ["Mini 1", "Mini 2", "Mini 3"],
-  groups: ["Groups 1", "Groups 2", "Groups 3"],
-};

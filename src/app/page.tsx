@@ -1,63 +1,47 @@
 import Image from "next/image";
-import Link from "next/link";
 import { GraphAxes } from "@/components/GraphAxes";
-import { NameCrossword } from "@/components/NameCrossword";
-import { Squares } from "@/components/Squares";
-import { clues, now, tagline } from "@/lib/content";
+import { TitleGrid } from "@/components/TitleGrid";
+import { bio, interests, now, tagline } from "@/lib/content";
 
 /**
- * The title page: the name as a crossword, a taped-in photo, one line, and
- * a clue list whose answers are the pages behind it (docs/home-page.md).
+ * The title page: one crossword holding the name and every page (its
+ * answers open the pages), the taped-in photo and the tagline in the
+ * grid's empty corners, the clues, then a short About.
  */
 export default function TitlePage() {
-  const across = clues.filter((clue) => clue.direction === "Across");
-  const down = clues.filter((clue) => clue.direction === "Down");
-
   return (
     <main className="page title-page">
       <GraphAxes />
-      <section className="title-top">
-        <NameCrossword
-          corner={
-            <div className="title-photo taped photo-flip">
-              <div className="photo-back" aria-hidden="true" />
-              <div className="title-photo-image">
-                <Image src="/photo.jpg" alt="Matthew, smiling, with a pigeon on one shoulder" width={600} height={750} priority sizes="210px" />
-              </div>
-              <p className="hand title-photo-note">← that&apos;s me</p>
+      <TitleGrid
+        photo={
+          <div className="title-photo taped photo-flip">
+            <div className="photo-back" aria-hidden="true" />
+            <div className="title-photo-image">
+              <Image src="/portrait.jpg" alt="Matthew, smiling, in a black shirt and pink bow tie" width={600} height={750} priority sizes="190px" />
             </div>
-          }
-        />
-      </section>
-
-      <section className="title-intro">
-        <p className="title-tagline">{tagline}</p>
-        <p className="hand">{now}</p>
-      </section>
-
-      <nav className="clue-index" aria-label="Pages">
-        {[
-          ["Across", across],
-          ["Down", down],
-        ].map(([direction, list]) => (
-          <div key={direction as string} className="clue-column">
-            <h2 className="label clue-direction">{direction as string}</h2>
-            <ol>
-              {(list as typeof clues).map((clue) => (
-                <li key={clue.href}>
-                  {/* Hovering a clue draws its graphic on the page's axes (GraphAxes). */}
-                  <Link href={clue.href} className="clue-link" data-graphic={clue.graphic}>
-                    <span className="clue-text">
-                      <span className="clue-number">{clue.number}</span> {clue.clue} <span className="clue-count">({clue.answer.length})</span>
-                    </span>
-                    <Squares word={clue.answer} size={26} flip={false} label={`${clue.answer.toLowerCase()} page`} />
-                  </Link>
-                </li>
-              ))}
-            </ol>
+            <p className="hand title-photo-note">↑ that&apos;s me</p>
           </div>
-        ))}
-      </nav>
+        }
+        aside={
+          <>
+            <p className="title-tagline">{tagline}</p>
+            <p className="hand">{now}</p>
+          </>
+        }
+      />
+
+      <section className="title-about" aria-labelledby="about-heading">
+        <h2 id="about-heading" className="label section-label">
+          About
+        </h2>
+        <div className="prose">
+          {bio.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+          <h3 className="label section-label">Also into</h3>
+          <p>{interests.join(" · ")}</p>
+        </div>
+      </section>
     </main>
   );
 }

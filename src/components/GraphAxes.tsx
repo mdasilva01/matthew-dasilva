@@ -13,6 +13,9 @@ import { curveFor, traceMarkup, type Frame, type Trace } from "@/lib/hoverGraphi
 
 const ARROW = 8; // arrowhead length, px
 
+/** Event name: dispatch on document with a Graphic (start) or null (stop). */
+export const HOVER_GRAPHIC = "hover-graphic";
+
 type Layout = { sq: number; originX: number; originY: number; width: number; height: number; left: number; right: number; top: number; bottom: number };
 
 function measure(): Layout {
@@ -92,6 +95,14 @@ export function GraphAxes() {
     document.addEventListener("mouseout", onOut);
     document.addEventListener("focusin", onOver);
     document.addEventListener("focusout", onOut);
+    // The title grid says which word is pointed at directly (its squares are
+    // shared between words, so data-graphic can't say): a graphic, or null.
+    const onGraphic = (event: Event) => {
+      const graphic = (event as CustomEvent<Graphic | null>).detail;
+      if (graphic) start(graphic);
+      else stop();
+    };
+    document.addEventListener(HOVER_GRAPHIC, onGraphic);
 
     let frameId = 0;
     let last = performance.now();
@@ -122,6 +133,7 @@ export function GraphAxes() {
       document.removeEventListener("mouseout", onOut);
       document.removeEventListener("focusin", onOver);
       document.removeEventListener("focusout", onOut);
+      document.removeEventListener(HOVER_GRAPHIC, onGraphic);
     };
   }, [layout]);
 

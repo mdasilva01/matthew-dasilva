@@ -350,58 +350,6 @@ a {
 
 /* --- Title page --------------------------------------------------------- */
 
-.title-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: calc(var(--sq) * 2);
-}
-
-.name-crossword {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--sq) * 2);
-  align-items: flex-start;
-}
-
-.name-corner {
-  position: absolute;
-  z-index: 1;
-  /* Inside the grid, but not in its heavy capitals. */
-  font-family: var(--font-body), Georgia, serif;
-  font-weight: 400;
-  text-transform: none;
-}
-
-.name-corner .title-photo {
-  width: 196px;
-  margin-top: 0;
-  transform: rotate(3deg);
-}
-
-.name-grid {
-  position: relative;
-  flex: none;
-}
-
-.name-clues {
-  max-width: 19rem;
-  font-size: 1.02rem;
-  line-height: 1.45;
-  padding-top: 52px;
-}
-
-.name-clues p + p {
-  margin-top: 0.7em;
-}
-
-.name-clues .label {
-  display: block;
-  color: var(--ink);
-}
-
 .title-photo {
   width: 210px;
   padding: 12px 12px 6px;
@@ -430,20 +378,111 @@ a {
   margin-top: 4px;
 }
 
-.title-intro {
-  margin-top: calc(var(--sq) * 2);
+/* The title page: clues in a column on the left, the crossword on the
+   right (components/TitleGrid.tsx), on a wider sheet than the other pages. */
+.title-page {
+  width: min(1240px, 100% - 32px);
+}
+
+.title-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 290px) auto;
+  justify-content: space-between;
+  align-items: start;
+  gap: calc(var(--sq) * 2);
+}
+
+.title-layout .clue-index {
+  order: -1;
+  margin-top: var(--sq);
+  grid-template-columns: 1fr;
+  gap: calc(var(--sq) * 1.5);
+}
+
+/* The crossword: 13 rows by 17 columns of squares sharing their 2px
+   borders, sized to fit beside the clues (52px at most). */
+.title-board {
+  --cell: min(52px, calc((100vw - 380px) / 17));
+  --step: calc(var(--cell) - 2px);
+  position: relative;
+  width: calc(var(--step) * 16 + var(--cell));
+}
+
+.xw {
+  --size: var(--cell);
+  position: relative;
+  width: calc(var(--step) * (var(--cols) - 1) + var(--cell));
+  height: calc(var(--step) * (var(--rows) - 1) + var(--cell));
+}
+
+.xw.is-link .xw-cell {
+  cursor: pointer;
+}
+
+.xw-cell {
+  position: absolute;
+  left: calc(var(--c) * var(--step));
+  top: calc(var(--r) * var(--step));
+}
+
+.xw-cell .square {
+  margin-left: 0;
+}
+
+/* Page answers sit in pencil; the name is in ink. Pointing at a word inks
+   it in on yellow, like a solver's highlighted entry. */
+.xw-cell .square-face {
+  color: rgba(63, 110, 160, 0.55);
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.xw-cell.is-name .square-face {
+  color: var(--ink);
+}
+
+.xw-cell.is-active .square-face {
+  color: var(--ink);
+  background: #fff6c9;
+}
+
+.xw-cell .square-number {
+  font-size: max(7px, calc(var(--size) * 0.22));
+}
+
+/* The empty corner between RESUME/WRITING (column 9) and TEACHING (row 9):
+   columns 10-16, rows 0-8. The photo, then the tagline under it. */
+.xw-corner {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--step) * 10.4);
+  top: calc(var(--step) * 0.2);
+  width: calc(var(--step) * 6.4);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--step) * 0.3);
+}
+
+.xw-photo {
+  width: calc(var(--step) * 3.4);
+}
+
+.xw-photo .title-photo {
+  width: 100%;
+  margin: 0;
+  padding: 9px 9px 3px;
 }
 
 .title-tagline {
-  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  font-size: clamp(1.05rem, 1.7vw, 1.35rem);
   font-weight: 500;
   line-height: 1.3;
+  margin-bottom: 10px;
 }
 
 .clue-index {
-  margin-top: calc(var(--sq) * 2.5);
+  margin-top: calc(var(--sq) * 2);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: var(--sq) calc(var(--sq) * 3);
 }
 
@@ -455,19 +494,22 @@ a {
 }
 
 .clue-index li + li {
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
-/* Only as wide as its text and squares, so the hover (and its graphic)
-   starts on the clue itself, not the empty column beside it. */
+/* Only as wide as its text, so the hover starts on the clue itself. */
 .clue-link {
-  display: flex;
-  width: fit-content;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px 10px;
-  margin: 0 -10px;
+  display: inline-block;
+  padding: 4px 8px;
+  margin: 0 -8px;
   text-decoration: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.clue-link.is-name {
+  cursor: default;
+  color: var(--ink-soft);
 }
 
 .clue-number {
@@ -481,25 +523,66 @@ a {
   color: var(--ink-soft);
 }
 
-/* The answers sit in pencil until you point at them, then ink in. */
-.clue-link .square-face {
-  color: rgba(63, 110, 160, 0.45);
-  border-width: 1.5px;
-  transition: color 160ms ease, background-color 160ms ease;
-}
-
-.clue-link:hover .square-face,
-.clue-link:focus-visible .square-face {
-  color: var(--ink);
+.clue-link.is-active,
+.clue-link:focus-visible {
   background: #fff6c9;
 }
 
-.clue-link:hover .clue-text,
-.clue-link:focus-visible .clue-text {
+a.clue-link.is-active,
+a.clue-link:focus-visible {
   text-decoration: underline;
   text-decoration-color: var(--pen);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
+}
+
+.title-about {
+  margin-top: calc(var(--sq) * 2.5);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Narrow screens: one column. The grid, then the corner's photo and
+   tagline below it, then the clues. */
+@media (max-width: 900px) {
+  .title-layout {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .title-layout .clue-index {
+    order: 0;
+    justify-self: stretch;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+
+  .title-board {
+    --cell: min(52px, calc(100vw / 17));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .xw-corner {
+    position: static;
+    width: 100%;
+    margin-top: calc(var(--sq) * 1.5);
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sq);
+  }
+
+  .xw-photo {
+    flex: none;
+    width: min(190px, 45%);
+  }
 }
 
 /* --- Pages behind the index ---------------------------------------------- */
@@ -615,16 +698,376 @@ a {
 
 .puzzle-shelf {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: var(--sq);
+  margin-bottom: calc(var(--sq) * 1.5);
 }
 
 .puzzle-tile {
   aspect-ratio: 1;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
   text-align: center;
   padding: 14px;
+  text-decoration: none;
+}
+
+.puzzle-tile.is-link:hover {
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: translate(-2px, -2px);
+}
+
+.puzzle-tile.is-link {
+  transition: transform 120ms, box-shadow 120ms;
+}
+
+.puzzle-tile.is-soon {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* A tile's little picture of its grid. */
+.puzzle-thumb {
+  display: grid;
+  grid-template-columns: repeat(var(--w), 1fr);
+  width: 58%;
+  aspect-ratio: 1;
+  border: 1.5px solid var(--ink);
+  background: var(--ink);
+  gap: 1px;
+}
+
+.puzzle-thumb span {
+  background: var(--paper-raised);
+}
+
+.puzzle-thumb span.is-black {
+  background: var(--ink);
+}
+
+/* --- A puzzle's page -------------------------------------------------- */
+
+.puzzle-heading {
+  margin-bottom: var(--sq);
+}
+
+.puzzle-heading h1 {
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  line-height: 1.1;
+  margin: 4px 0 2px;
+}
+
+.cw-button {
+  border: 1.5px solid var(--ink);
+  background: var(--paper-raised);
+  color: var(--ink);
+  padding: 5px 11px;
+  cursor: pointer;
+}
+
+.cw-button:hover:not(:disabled) {
+  background: #fff6c9;
+}
+
+.cw-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cw-button.is-primary {
+  background: var(--ink);
+  color: var(--paper-raised);
+}
+
+.cw-button.is-primary:hover:not(:disabled) {
+  background: var(--pen);
+  border-color: var(--pen);
+}
+
+/* Crossword: grid and its tools on the left, clues on the right. */
+.cw {
+  /* Bigger squares for small grids: a mini's are 80px, a 15 x 15's 36px. */
+  --cs: min(clamp(36px, calc(420px / var(--w)), 80px), calc((100vw - 36px - var(--w) * 1px) / var(--w)));
+  display: grid;
+  grid-template-columns: auto minmax(240px, 1fr);
+  gap: calc(var(--sq) * 2);
+  align-items: start;
+}
+
+.cw-play {
+  width: max(calc(var(--cs) * var(--w)), min(340px, 100%));
+}
+
+.cw-grid {
+  width: fit-content;
+  margin-inline: auto;
+}
+
+.cw-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.cw-clock {
+  color: var(--ink);
+  font-size: 0.85rem;
+}
+
+.cw-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.cw-tool {
+  position: relative;
+}
+
+.cw-menu {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 4px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  gap: 4px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.cw-menu .cw-button {
+  border-color: transparent;
+  text-align: left;
+}
+
+.cw-current {
+  min-height: 3.2em;
+  margin-bottom: 8px;
+  background: #fff6c9;
+  border: 1.5px solid var(--ink);
+  padding: 6px 10px;
+  line-height: 1.35;
+}
+
+.cw-current .label {
+  color: var(--ink);
+}
+
+.cw-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--w), var(--cs));
+  grid-auto-rows: var(--cs);
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  gap: 1px;
+  outline: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.cw-grid:focus-visible {
+  box-shadow: 0 0 0 3px rgba(200, 53, 43, 0.35);
+}
+
+.cw-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--paper-raised);
+  cursor: pointer;
+}
+
+.cw-cell.is-black {
+  background: var(--ink);
+  cursor: default;
+}
+
+/* A theme's shaded squares: pencil shading, under the selection colours. */
+.cw-cell.is-shaded {
+  background: #dcdcd6;
+}
+
+/* Circled: drawn as a background, so it stays under the selection colours
+   and leaves ::before/::after for the reveal and check marks. */
+.cw-cell.is-circled {
+  background-image: radial-gradient(circle closest-side, transparent 88%, var(--ink-soft) 89%, var(--ink-soft) 95%, transparent 96%);
+}
+
+.cw-cell.is-word {
+  background: #e3ecf5;
+}
+
+.cw-cell.is-word.is-shaded {
+  background: #c9d6e3;
+}
+
+.cw-cell.is-cursor {
+  background: #fff6c9;
+  box-shadow: inset 0 0 0 2px var(--pen);
+}
+
+.cw-grid:not(:focus) .cw-cell.is-cursor {
+  box-shadow: inset 0 0 0 2px rgba(200, 53, 43, 0.45);
+}
+
+.cw-number {
+  position: absolute;
+  top: 1px;
+  left: 3px;
+  font-family: var(--font-mono), monospace;
+  font-weight: 500;
+  font-size: max(7px, calc(var(--cs) * 0.24));
+  line-height: 1;
+}
+
+.cw-letter {
+  font-size: calc(var(--cs) * 0.58);
+  line-height: 1;
+  margin-top: calc(var(--cs) * 0.1);
+}
+
+/* Checked and wrong: a red-pen slash. */
+.cw-cell.is-wrong::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--pen) calc(50% - 1px), var(--pen) calc(50% + 1px), transparent calc(50% + 1px));
+  pointer-events: none;
+}
+
+/* Revealed: a red-pen corner, and the letter in pen. */
+.cw-cell.is-revealed::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-style: solid;
+  border-width: 0 calc(var(--cs) * 0.26) calc(var(--cs) * 0.26) 0;
+  border-color: transparent var(--pen) transparent transparent;
+}
+
+.cw-cell.is-revealed .cw-letter {
+  color: var(--pen);
+}
+
+/* Solved: every square turns over, corner to corner. */
+.cw.is-done .cw-cell:not(.is-black) {
+  animation: cw-solved 700ms cubic-bezier(0.3, 0.7, 0.3, 1.15) both;
+  animation-delay: var(--d);
+  background: var(--paper-raised);
+  box-shadow: none;
+}
+
+@keyframes cw-solved {
+  0% {
+    transform: rotateX(0);
+  }
+  50% {
+    transform: rotateX(90deg);
+    background: #fff6c9;
+  }
+  100% {
+    transform: rotateX(0);
+  }
+}
+
+.cw-message {
+  margin-top: 10px;
+}
+
+.cw-clues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--sq) calc(var(--sq) * 1.5);
+  max-height: calc(var(--cs) * var(--h) + 7em);
+  overflow-y: auto;
+}
+
+.cw-clue {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 0.98rem;
+  line-height: 1.35;
+  padding: 4px 8px;
+  border-left: 3px solid transparent;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.cw-clue.is-filled {
+  color: var(--ink-faint);
+}
+
+.cw-clue.is-cross {
+  border-left-color: #a9c1da;
+}
+
+.cw-clue.is-active {
+  background: #fff6c9;
+  border-left-color: var(--pen);
+  color: var(--ink);
+}
+
+/* On-screen keyboard: only on touch screens. */
+.cw-keys {
+  display: none;
+  margin-top: 14px;
+  gap: 6px;
+  flex-direction: column;
+}
+
+.cw-key-row {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.cw-key {
+  flex: 1;
+  max-width: 38px;
+  height: 46px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper-raised);
+  font-size: 1.05rem;
+  color: var(--ink);
+  touch-action: manipulation;
+}
+
+.cw-key.is-wide {
+  max-width: 54px;
+  flex: 1.5;
+}
+
+.cw-key:active {
+  background: #fff6c9;
+}
+
+@media (pointer: coarse) {
+  .cw-keys {
+    display: flex;
+  }
+}
+
+@media (max-width: 760px) {
+  .cw {
+    grid-template-columns: 1fr;
+  }
+
+  .cw-play {
+    margin: 0 auto;
+  }
+
+  .cw-clues {
+    max-height: none;
+  }
 }
 
 /* --- Footer --------------------------------------------------------------- */
@@ -660,20 +1103,6 @@ a {
     --sq: 20px;
   }
 
-  .name-grid {
-    transform: scale(0.78);
-    transform-origin: top left;
-    margin-right: -78px;
-    margin-bottom: -78px;
-  }
-
-  .name-corner .title-photo {
-    width: 150px;
-  }
-
-  .name-clues {
-    padding-top: 0;
-  }
 }
 
 .resume-download {
@@ -764,7 +1193,10 @@ body {
   z-index: 1;
 }
 
+/* The axes are hidden (December 2026): the curves still run on them, but
+   only the red pen shows. Delete `display: none` to bring them back. */
 .graph-axes .axis {
+  display: none;
   fill: none;
   stroke: rgba(27, 26, 30, 0.55);
   stroke-width: 1.25;

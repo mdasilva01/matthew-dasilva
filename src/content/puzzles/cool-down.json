@@ -1,0 +1,37 @@
+{
+  "slug": "cool-down",
+  "kind": "mini",
+  "title": "Cool Down",
+  "author": "Matthew DaSilva",
+  "grid": [
+    "...AIR.",
+    "ISITME.",
+    "COLLAB.",
+    "ERE.GAH",
+    ".TAKETO",
+    ".ONESET",
+    ".FAN..."
+  ],
+  "clues": {
+    "across": {
+      "1": "Spill, like dirty laundry?",
+      "4": "Self-conscious question",
+      "7": "Joint effort, in brief",
+      "8": "Poetic preposition",
+      "9": "Frustrated cry",
+      "11": "Start liking",
+      "13": "Quick tennis match",
+      "14": "Supporter"
+    },
+    "down": {
+      "1": "USA's busiest airport",
+      "2": "Pictures",
+      "3": "Sales incentive",
+      "4": "Rocks at the bar?",
+      "5": "Somewhat",
+      "6": "Soprano Cotrubas",
+      "10": "Spicy",
+      "12": "Barbie's beau"
+    }
+  }
+}
