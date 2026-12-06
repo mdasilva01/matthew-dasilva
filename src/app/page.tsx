@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { GraphAxes } from "@/components/GraphAxes";
 import { NameCrossword } from "@/components/NameCrossword";
@@ -18,9 +19,10 @@ export default function TitlePage() {
       <section className="title-top">
         <NameCrossword
           corner={
-            <div className="title-photo taped" aria-label="Photo of Matthew (placeholder)">
+            <div className="title-photo taped photo-flip">
+              <div className="photo-back" aria-hidden="true" />
               <div className="title-photo-image">
-                <span className="label">photo here</span>
+                <Image src="/photo.jpg" alt="Matthew, smiling, with a pigeon on one shoulder" width={600} height={750} priority sizes="210px" />
               </div>
               <p className="hand title-photo-note">← that&apos;s me</p>
             </div>

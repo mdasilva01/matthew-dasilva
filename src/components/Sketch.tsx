@@ -90,23 +90,7 @@ function SynthSketch() {
   );
 }
 
-// An attention map: a grid of shaded squares, strongest near the diagonal.
-function AttentionSketch() {
-  const n = 7;
-  const size = 12;
-  return (
-    <>
-      {range(n).flatMap((row) =>
-        range(n).map((col) => {
-          const weight = Math.exp(-((row - col - (row > 3 ? 1 : 0)) ** 2) / 1.2);
-          return <rect key={`${row}-${col}`} x={58 + col * size} y={12 + row * size} width={size} height={size} className="sketch-fill" style={{ fillOpacity: 0.08 + weight * 0.7 }} />;
-        })
-      )}
-    </>
-  );
-}
-
-const sketches = { cam: CamSketch, graph: GraphSketch, signal: SignalSketch, synth: SynthSketch, attention: AttentionSketch };
+const sketches = { cam: CamSketch, graph: GraphSketch, signal: SignalSketch, synth: SynthSketch };
 
 export function Sketch({ kind }: { kind: Project["sketch"] }) {
   const Drawing = sketches[kind];

@@ -1,0 +1,27 @@
+{
+  "baseline_last_hour": 0.058174315840005875,
+  "baseline_same_hour_yesterday": 0.0496625117957592,
+  "baseline_same_hour_last_week": 0.03257201239466667,
+  "ridge": {
+    "test_mae_2024": 0.02702500548328487,
+    "val_mae_dec2023": 0.028487391565910247,
+    "params": 61,
+    "inputs": 60
+  },
+  "mlp_no_graph": {
+    "test_mae_2024": 0.01949385367333889,
+    "val_mae_dec2023": 0.01937750168144703,
+    "params": 2401,
+    "inputs": 57
+  },
+  "mlp": {
+    "test_mae_2024": 0.019396021962165833,
+    "val_mae_dec2023": 0.019095653668045998,
+    "params": 2497,
+    "inputs": 60
+  },
+  "april_mlp_mae": 0.019011417403817177,
+  "april_same_hour_yesterday_mae": 0.04901055991649628,
+  "april_same_hour_last_week_mae": 0.031060650944709778,
+  "april_dstgcn_mae": 0.0854
+}

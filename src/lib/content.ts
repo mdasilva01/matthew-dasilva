@@ -32,12 +32,12 @@ export type Clue = {
 
 export const clues: Clue[] = [
   { number: 3, direction: "Across", clue: "Things I've built", answer: "PROJECTS", href: "/projects", graphic: "eight" },
-  { number: 5, direction: "Across", clue: "Sounds and scores", answer: "MUSIC", href: "/music", graphic: "sine" },
+  { number: 5, direction: "Across", clue: "Problems I set", answer: "TEACHING", href: "/teaching", graphic: "parabola" },
   { number: 7, direction: "Across", clue: "One page, the whole story", answer: "RESUME", href: "/resume", graphic: "exponential" },
-  { number: 9, direction: "Across", clue: "Problems I set", answer: "TEACHING", href: "/teaching", graphic: "parabola" },
-  { number: 4, direction: "Down", clue: "Grids and groups to solve", answer: "PUZZLES", href: "/puzzles", graphic: "stairs" },
-  { number: 6, direction: "Down", clue: "Notes and write-ups", answer: "WRITING", href: "/writing", graphic: "loops" },
-  { number: 8, direction: "Down", clue: "Who's this?", answer: "ABOUT", href: "/about", graphic: "swirl" },
+  { number: 9, direction: "Across", clue: "Who's this?", answer: "ABOUT", href: "/about", graphic: "swirl" },
+  { number: 4, direction: "Down", clue: "Sounds and scores", answer: "MUSIC", href: "/music", graphic: "sine" },
+  { number: 6, direction: "Down", clue: "Grids and groups to solve", answer: "PUZZLES", href: "/puzzles", graphic: "stairs" },
+  { number: 8, direction: "Down", clue: "Notes and write-ups", answer: "WRITING", href: "/writing", graphic: "loops" },
 ];
 
 export function clueFor(href: string): Clue {
@@ -77,7 +77,9 @@ export type Project = {
   number: string;
   numberNote: string;
   tags: string[];
-  sketch: "cam" | "graph" | "signal" | "synth" | "attention";
+  sketch: "cam" | "graph" | "signal" | "synth";
+  /** Each opens in a new tab: a poster, a demo, the code. */
+  links?: { label: string; href: string }[];
 };
 
 export const projects: Project[] = [
@@ -96,40 +98,39 @@ export const projects: Project[] = [
     title: "Trajectory to cam",
     year: "2026",
     hook: "Draw any closed path, and get a 3D-printable cam whose follower traces it: splines, optimization and a full export pipeline to STL.",
-    number: "∞ → STL",
-    numberNote: "any path, printed",
+    number: "Try it",
+    numberNote: "draw a path, print a cam",
     tags: ["Computational geometry", "Optimization", "Python", "CAD"],
     sketch: "cam",
+    links: [
+      { label: "Try it", href: "/cam" },
+      { label: "Code", href: "https://github.com/mdasilva01/music-box" },
+    ],
   },
   {
     slug: "subway",
     title: "NYC subway forecasting",
     year: "2025",
-    hook: "Predicting hourly traffic at 426 stations with a spatio-temporal graph network, built from messy turnstile, route and weather data.",
-    number: "0.08",
-    numberNote: "MAE on 2024",
-    tags: ["Graph neural nets", "Forecasting", "Data cleaning"],
+    hook: "Predicting next-hour ridership at all 426 stations with a spatio-temporal graph network, built from turnstile, route, weather and ridership data that didn't line up until we made it. With Adin Pepper Fox and Christopher Parvankin.",
+    number: "0.087",
+    numberNote: "MAE on unseen 2024 (normalized)",
+    tags: ["Graph neural nets", "Forecasting", "TensorFlow", "Data cleaning"],
     sketch: "graph",
+    links: [
+      { label: "Read the report", href: "/subway-report.pdf" },
+      { label: "Code", href: "https://github.com/adinpf/NYC-Subway-Pedestrian-Flow" },
+    ],
   },
   {
     slug: "radar",
     title: "Radar signal separation",
     year: "2025",
-    hook: "Separating targets from interference in radar signals at Systems & Technology Research, with a set transformer and clustering. (TODO: check what STR allows.)",
+    hook: "At Systems & Technology Research: matching pursuit breaks a radar signal into atoms, and my model groups them into clusters and labels each one target or interference. Conditional convolutions, a set transformer and a Gaussian mixture, trained end to end.",
     number: "+24.6 dB",
     numberNote: "SIR, –19 → +5.6",
-    tags: ["PyTorch", "Signal processing", "Transformers"],
+    tags: ["PyTorch", "Signal processing", "Set transformers", "Clustering"],
     sketch: "signal",
-  },
-  {
-    slug: "translation",
-    title: "Transformer from scratch",
-    year: "2024",
-    hook: "German-to-English translation with attention built by hand, and a LoRA fine-tuning project I designed for Brown's NLP course.",
-    number: "0.34",
-    numberNote: "BLEU",
-    tags: ["PyTorch", "NLP", "Teaching"],
-    sketch: "attention",
+    links: [{ label: "See the poster", href: "/str-poster.pdf" }],
   },
 ];
 

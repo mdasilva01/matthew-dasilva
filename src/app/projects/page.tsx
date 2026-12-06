@@ -28,6 +28,14 @@ export default function ProjectsPage() {
               </PenCircle>
               <span className="hand">{project.numberNote}</span>
             </p>
+            {/* Always there, even empty, so numbers line up across a row. */}
+            <p className="entry-link project-links">
+              {project.links?.map((link) => (
+                <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" className="label pen-underline">
+                  {link.label} ↗
+                </a>
+              ))}
+            </p>
           </article>
         ))}
       </div>
