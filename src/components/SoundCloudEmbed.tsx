@@ -1,3 +1,5 @@
+import { PlayerFrame } from "./PlayerFrame";
+
 /**
  * SoundCloud's own player for a profile or track: a list of the tracks,
  * playable on the page, tinted in the site's red pen. A plain iframe, so no
@@ -14,9 +16,5 @@ export function SoundCloudEmbed({ url, title }: { url: string; title: string }) 
     show_reposts: "false",
     visual: "false",
   });
-  return (
-    <div className="soundcloud-embed">
-      <iframe title={title} src={`https://w.soundcloud.com/player/?${params}`} loading="lazy" allow="autoplay" />
-    </div>
-  );
+  return <PlayerFrame title={title} src={`https://w.soundcloud.com/player/?${params}`} allow="autoplay" />;
 }

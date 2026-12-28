@@ -1,7 +1,7 @@
 import type { Project } from "@/lib/content";
 
-// Small blue-pencil sketches for the project cards, drawn from the maths
-// each project is about. All 200 x 110.
+// Small ink sketches for the project cards, drawn from the math each project
+// is about, with the point of each in red pen. All 200 x 110.
 
 const W = 200;
 const H = 110;
@@ -29,7 +29,7 @@ function CamSketch() {
   });
   return (
     <>
-      <path d={path(eight)} />
+      <path d={path(eight)} className="sketch-red" />
       <path d="M 92 55 L 108 55 M 102 50 L 108 55 L 102 60" />
       <path d={path(cam)} />
       <circle cx={150} cy={55} r={4} />
@@ -44,10 +44,12 @@ function GraphSketch() {
     [30, 30], [70, 22], [110, 40], [150, 26], [178, 60], [140, 82], [96, 76], [52, 84], [28, 64], [118, 60],
   ];
   const edges = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 0], [2, 9], [9, 5], [1, 9], [6, 9]];
+  // One way across it, in red.
+  const route = ["0-1", "1-9", "9-5", "4-5"];
   return (
     <>
       {edges.map(([a, b]) => (
-        <path key={`${a}-${b}`} d={path([nodes[a], nodes[b]])} />
+        <path key={`${a}-${b}`} d={path([nodes[a], nodes[b]])} className={route.includes(`${a}-${b}`) ? "sketch-red" : undefined} />
       ))}
       {nodes.map(([x, y], i) => (
         <circle key={i} cx={x} cy={y} r={4.5} className="sketch-fill" />
@@ -67,7 +69,7 @@ function SignalSketch() {
     <>
       <path d={path(noisy)} />
       <path d="M 100 50 L 100 62 M 95 57 L 100 62 L 105 57" />
-      <path d={path(clean)} />
+      <path d={path(clean)} className="sketch-red" />
     </>
   );
 }
@@ -81,7 +83,7 @@ function SynthSketch() {
   return (
     <>
       <rect x={10} y={20} width={136} height={70} rx={6} />
-      <path d={path(wave)} />
+      <path d={path(wave)} className="sketch-red" />
       <circle cx={170} cy={36} r={13} />
       <path d="M 170 36 L 178 28" />
       <circle cx={170} cy={76} r={13} />

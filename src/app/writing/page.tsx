@@ -1,20 +1,22 @@
-import { PageFrame } from "@/components/PageFrame";
+import { BoardPage, Entry } from "@/components/BoardPage";
 import { writing } from "@/lib/content";
 
 export const metadata = { title: "Writing · Matthew DaSilva" };
 
 export default function WritingPage() {
   return (
-    <PageFrame href="/writing">
-      <div className="entry-list">
-        {writing.map((piece) => (
-          <article key={piece.title} className="card entry">
-            <p className="label">{piece.status}</p>
-            <h3>{piece.title}</h3>
+    <BoardPage
+      href="/writing"
+      blocks={writing.map((piece, index) => ({
+        key: piece.title,
+        side: index % 2 ? "right" : "left",
+        rows: 3,
+        content: (
+          <Entry label={piece.status} title={piece.title}>
             <p>{piece.note}</p>
-          </article>
-        ))}
-      </div>
-    </PageFrame>
+          </Entry>
+        ),
+      }))}
+    />
   );
 }

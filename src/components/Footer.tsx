@@ -1,4 +1,4 @@
-import { contact } from "@/lib/content";
+import { contact, everywhere } from "@/lib/content";
 
 export function Footer() {
   return (
@@ -10,7 +10,7 @@ export function Footer() {
           </a>
         ))}
       </nav>
-      <p className="label">Matthew DaSilva · set on graph paper</p>
+      <p className="label">{everywhere.footer}</p>
     </footer>
   );
 }

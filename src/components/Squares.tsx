@@ -1,8 +1,8 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /**
- * A word in crossword squares. With `flip`, each square turns over from
- * blank to its letter, one after another (globals.css .square-flip).
+ * A word in crossword squares. With `flip`, each letter rolls in over
+ * its blank square, one after another (globals.css .square-flip).
  * `number` goes in the first square's corner.
  */
 export function Squares({
@@ -31,7 +31,7 @@ export function Squares({
   );
 }
 
-export function Square({ letter, number, flip = true, delay = 0 }: { letter: string; number?: number; flip?: boolean; delay?: number }) {
+export function Square({ letter, number, flip = true, delay = 0 }: { letter: string; number?: ReactNode; flip?: boolean; delay?: number }) {
   const face = (
     <span className="square-face" aria-hidden="true">
       {number !== undefined && <span className="square-number">{number}</span>}

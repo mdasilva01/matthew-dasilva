@@ -1,0 +1,31 @@
+import { BoardPage, strip } from "@/components/BoardPage";
+import { aboutLead, bio, interests } from "@/lib/content";
+
+export const metadata = { title: "About · Matthew DaSilva" };
+
+export default function AboutPage() {
+  const about = (
+    <div className="paper">
+      {aboutLead && <p className="paper-lead">{aboutLead}</p>}
+      {bio.map((paragraph) => (
+        <p key={paragraph}>{paragraph}</p>
+      ))}
+    </div>
+  );
+  const also = (
+    <ul className="paper">
+      {interests.map((interest) => (
+        <li key={interest}>{interest}</li>
+      ))}
+    </ul>
+  );
+  return (
+    <BoardPage
+      href="/about"
+      blocks={[
+        { key: "about", side: "left", rows: 8, content: about },
+        ...(interests.length > 0 ? [strip("Also into", "right"), { key: "also", side: "right" as const, rows: 4, isJoined: true, content: also }] : []),
+      ]}
+    />
+  );
+}

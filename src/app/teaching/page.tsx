@@ -1,23 +1,23 @@
-import { PageFrame } from "@/components/PageFrame";
-import { teaching } from "@/lib/content";
+import { BoardPage, Entry, strip } from "@/components/BoardPage";
+import type { Block } from "@/components/PageBoard";
+import { problemSets, teaching } from "@/lib/content";
 
 export const metadata = { title: "Teaching · Matthew DaSilva" };
 
 export default function TeachingPage() {
-  return (
-    <PageFrame href="/teaching">
-      <h2 className="label section-label">Problem sets</h2>
-      <p className="hand">Coming soon: problem sets I&apos;ve written, typeset and free to try.</p>
-      <h2 className="label section-label">Where I&apos;ve taught</h2>
-      <div className="entry-list">
-        {teaching.map((item) => (
-          <article key={item.place} className="card entry">
-            <p className="label">{item.role}</p>
-            <h3>{item.place}</h3>
-            <p>{item.detail}</p>
-          </article>
-        ))}
-      </div>
-    </PageFrame>
-  );
+  const sets: Block[] = problemSets
+    ? [strip("Problem sets", "right"), { key: "sets", side: "right", rows: 2, isJoined: true, content: <div className="paper is-centered"><p className="hand">{problemSets}</p></div> }]
+    : [];
+  const taught: Block[] = teaching.map((item) => ({
+    key: item.place,
+    side: "left",
+    rows: 3,
+    isJoined: true,
+    content: (
+      <Entry label={item.role} title={item.place}>
+        <p>{item.detail}</p>
+      </Entry>
+    ),
+  }));
+  return <BoardPage href="/teaching" blocks={[...sets, strip("Where I've taught", "left"), ...taught]} />;
 }

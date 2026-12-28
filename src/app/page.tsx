@@ -1,47 +1,40 @@
 import Image from "next/image";
-import { GraphAxes } from "@/components/GraphAxes";
+import { connection } from "next/server";
+import { CrosswordNoscript } from "@/components/CrosswordNoscript";
+import { PenCurves } from "@/components/PenCurves";
 import { TitleGrid } from "@/components/TitleGrid";
-import { bio, interests, now, tagline } from "@/lib/content";
+import { now, photoAlt, summary, tagline } from "@/lib/content";
+import { newPatterns } from "@/lib/pattern";
 
 /**
- * The title page: one crossword holding the name and every page (its
- * answers open the pages), the taped-in photo and the tagline in the
- * grid's empty corners, the clues, then a short About.
+ * The title page: a page-wide crossword with the name already filled in. The
+ * photo, the card and the clues turn up block by block, and each page's word
+ * when its clue is pointed at (TitleGrid). Made on the server for each visit, so that
+ * every load gets its own crossword.
  */
-export default function TitlePage() {
+export default async function TitlePage() {
+  await connection();
   return (
     <main className="page title-page">
-      <GraphAxes />
+      <CrosswordNoscript />
+      <PenCurves />
       <TitleGrid
-        photo={
-          <div className="title-photo taped photo-flip">
-            <div className="photo-back" aria-hidden="true" />
-            <div className="title-photo-image">
-              <Image src="/portrait.jpg" alt="Matthew, smiling, in a black shirt and pink bow tie" width={600} height={750} priority sizes="190px" />
-            </div>
-            <p className="hand title-photo-note">↑ that&apos;s me</p>
+        patterns={newPatterns()}
+        photo={<Image src="/portrait.jpg" alt={photoAlt} width={600} height={750} priority sizes="240px" />}
+        aside={
+          <div className="xw-aside">
+            {tagline && <p className="title-tagline">{tagline}</p>}
+            {summary.length > 0 && (
+              <ul className="title-summary">
+                {summary.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            )}
+            {now && <p className="hand">{now}</p>}
           </div>
         }
-        aside={
-          <>
-            <p className="title-tagline">{tagline}</p>
-            <p className="hand">{now}</p>
-          </>
-        }
       />
-
-      <section className="title-about" aria-labelledby="about-heading">
-        <h2 id="about-heading" className="label section-label">
-          About
-        </h2>
-        <div className="prose">
-          {bio.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-          ))}
-          <h3 className="label section-label">Also into</h3>
-          <p>{interests.join(" · ")}</p>
-        </div>
-      </section>
     </main>
   );
 }

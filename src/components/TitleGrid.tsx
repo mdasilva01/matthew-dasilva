@@ -1,33 +1,125 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { HOVER_GRAPHIC } from "./GraphAxes";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { CluePanel, PANEL } from "./CluePanel";
 import { Square } from "./Squares";
-import { GRID, cellsOf, gridNumbers, gridWords, name } from "@/lib/content";
+import { TileFlip } from "./TileFlip";
+import { keepFound, keepPatterns, placed, session } from "./session";
+import { useStretch } from "./useStretch";
+import { LETTER, STILL, WORD_ROLL, randomDraws, randomRolls, useTurning, type Turn } from "./useTurning";
+import { SHAPES, cellsOf, gridNumbers, name, type GridWord, type Shape } from "@/lib/content";
+import type { Pattern, Patterns } from "@/lib/pattern";
 
 // The title page as one crossword: the name and every page's answer,
-// interlocking (content.ts gridWords). Pointing at a word, in the grid or in
-// the clue list, inks it in and draws its graphic on the axes; clicking a
+// interlocking, in a new layout each time the site is loaded (`pattern`,
+// lib/pattern.ts). Pointing at a word, in the grid or in
+// the clue list, inks it in; clicking a
 // page's word opens the page. Squares shared by two words keep the word you
 // came in on, so you can run along PUZZLES through MUSIC's U.
 //
-// Laid out with the clues in a column on the left and the grid on the
-// right; `photo` and `aside` (the tagline) share the grid's empty corner
-// between RESUME/WRITING and TEACHING. On narrow screens: grid, corner,
-// clues (globals.css .title-layout).
+// The page behind it is one endless crossword (lib/field.ts), grown
+// around these words. The words' squares wait, white and empty. The name rolls
+// in last. The photo, the card and the clues turn up block by
+// block on load. Pointing at a clue then turns over its word, which stays turned over. On a
+// touch screen the first tap on a clue does that and the second opens the page.
+//
+// Everything is a fixed number of squares, whatever the screen: the photo 4 x 4,
+// the card 6 x 4, the clues 6 x 9. Wide screens have the clues on the left and
+// the photo and card in the grid's top right corner, which the layouts leave
+// free. Narrow ones have a narrower grid, so its squares can be bigger, then the
+// photo and card, then the clues. Both are on the page and globals.css shows
+// the one that fits.
+
+const PHOTO = 4 * 4;
+const CARD = 6 * 4;
+const squaresIn = (words: GridWord[]) => new Set(words.flatMap(cellsOf).map(String)).size;
+
+/** The name's squares: two words crossing once. */
+const NAME = name.first.length + name.last.length - 1;
 
 type Cell = { row: number; col: number; letter: string; number?: number; words: number[] };
 
-export function TitleGrid({ photo, aside }: { photo: ReactNode; aside: ReactNode }) {
-  const router = useRouter();
+export function TitleGrid({ patterns, photo, aside }: { patterns: Patterns; photo: ReactNode; aside: ReactNode }) {
+  const [shown] = useState(() => session.kept ?? patterns);
+  // Back from another page: the words found turn up again too,
+  // over clues that never left.
+  const [returning] = useState(() => session.kept !== null);
+  const [panelUp] = useState(() => session.panelUp);
+  // The name comes last; coming back, the words found turn up before it.
+  const count = (words: number, panel: boolean) => PHOTO + CARD + words + (panel ? PANEL : 0);
+  const [wideWords, narrowWords] = [shown.wide, shown.narrow].map((pattern) => squaresIn(placed(pattern)));
+  const { turn, last, go } = useTurning({
+    wait: returning ? 60 : 500,
+    up: { wide: count(returning ? wideWords - NAME : 0, !panelUp), narrow: count(returning ? narrowWords - NAME : 0, !panelUp) },
+    letters: NAME,
+    over: { wide: count(wideWords, false), narrow: count(narrowWords, false) },
+  });
   const [active, setActive] = useState<number | null>(null);
+  const [open, setOpen] = useState(() => session.found);
+  const [openAtFirst] = useState(open);
+  const page = useRef<HTMLDivElement>(null);
+  useStretch(page);
 
+  useEffect(() => {
+    keepPatterns(shown);
+    session.panelUp = true;
+  }, [shown]);
+
+  useEffect(() => {
+    keepFound(open);
+  }, [open]);
+
+  /** Points at a clue: lights up its word, turning it over if it isn't yet. */
+  const show = (index: number) => {
+    setActive(index);
+    setOpen((before) => (before.has(index) ? before : new Set([...before, index])));
+  };
+
+  const shared = { returning, panelUp, turn, last, go, active, setActive, open, openAtFirst, show, photo, aside };
+  return (
+    <div ref={page}>
+      <Board shape="wide" pattern={shown.wide} {...shared} />
+      <Board shape="narrow" pattern={shown.narrow} {...shared} />
+    </div>
+  );
+}
+
+function Board({
+  shape,
+  pattern,
+  returning,
+  panelUp,
+  turn,
+  last,
+  go,
+  active,
+  setActive,
+  open,
+  openAtFirst,
+  show,
+  photo,
+  aside,
+}: {
+  shape: Shape;
+  pattern: Pattern;
+  returning: boolean;
+  panelUp: boolean;
+  turn: Turn;
+  last: Turn;
+  go: (href: string) => void;
+  active: number | null;
+  setActive: (index: number | null) => void;
+  open: ReadonlySet<number>;
+  openAtFirst: ReadonlySet<number>;
+  show: (index: number) => void;
+  photo: ReactNode;
+  aside: ReactNode;
+}) {
+  const words = useMemo(() => placed(pattern), [pattern]);
   const cells = useMemo(() => {
-    const numbers = gridNumbers();
+    const numbers = gridNumbers(words);
     const map = new Map<string, Cell>();
-    gridWords.forEach((word, index) => {
+    words.forEach((word, index) => {
       cellsOf(word).forEach(([row, col], i) => {
         const key = `${row},${col}`;
         const cell = map.get(key) ?? { row, col, letter: word.answer[i], number: numbers.get(key), words: [] };
@@ -36,47 +128,56 @@ export function TitleGrid({ photo, aside }: { photo: ReactNode; aside: ReactNode
       });
     });
     return [...map.values()];
-  }, []);
+  }, [words]);
 
-  const numbers = useMemo(() => gridNumbers(), []);
-  const activeWord = active === null ? null : gridWords[active];
+  // Each square's own delay, like the panels' (useTurning.ts).
+  const [up] = useState(() => randomDraws(cells.length));
+  const [away] = useState(() => randomDraws(cells.length));
+  // How each rolls with the page. The name and a word being found have a clean roll of their own.
+  const [upRolls] = useState(() => randomRolls(cells.length, "up"));
+  const [awayRolls] = useState(() => randomRolls(cells.length, "over"));
+  // The name's squares in the order they're read, first name then last.
+  const nameOrder = useMemo(() => [...new Set([name.first, name.last].flatMap((part) => cellsOf(words.find((word) => word.answer === part)!)).map(String))], [words]);
+
+  const activeWord = active === null ? null : words[active];
   const activeCells = useMemo(() => new Set(activeWord ? cellsOf(activeWord).map(([r, c]) => `${r},${c}`) : []), [activeWord]);
 
-  // Tell the axes which graphic to draw (GraphAxes listens).
-  useEffect(() => {
-    document.dispatchEvent(new CustomEvent(HOVER_GRAPHIC, { detail: activeWord?.graphic ?? null }));
-  }, [activeWord]);
+  /** When a square turns over: its place in the first word found through it. */
+  const delayOf = (cell: Cell) => {
+    const first = [...open].find((index) => cell.words.includes(index));
+    if (first === undefined) return 0;
+    return cellsOf(words[first]).findIndex(([r, c]) => r === cell.row && c === cell.col) * LETTER;
+  };
 
   const enterCell = (cell: Cell) => {
     if (active !== null && cell.words.includes(active)) return;
-    setActive(cell.words.find((i) => gridWords[i].href) ?? cell.words[0]);
+    // The name isn't a clue, and a word not found yet gives nothing away.
+    setActive(cell.words.find((i) => words[i].href && open.has(i)) ?? null);
   };
 
-  const columns = (["Across", "Down"] as const).map((direction) => ({
-    direction,
-    words: gridWords
-      .map((word, index) => ({ word, index, number: numbers.get(`${word.row},${word.col}`)! }))
-      .filter(({ word }) => word.direction === direction)
-      .sort((a, b) => a.number - b.number),
-  }));
-
   return (
-    <div className="title-layout">
+    <div className={`title-layout is-${shape}`}>
       <div className="title-board">
+        <div className="title-field" style={{ "--field": pattern.field } as CSSProperties} aria-hidden="true" />
         <div
           className={`xw grid-letters${activeWord?.href ? " is-link" : ""}`}
-          style={{ "--rows": GRID.rows, "--cols": GRID.cols } as CSSProperties}
+          style={{ "--rows": SHAPES[shape].rows, "--cols": SHAPES[shape].cols } as CSSProperties}
           role="img"
           aria-label={`${name.first} ${name.last}, in a crossword with the site's pages`}
         >
-          {cells.map((cell) => {
+          {cells.map((cell, i) => {
             const key = `${cell.row},${cell.col}`;
-            const isName = cell.words.some((i) => !gridWords[i].href);
+            const isOpen = cell.words.some((index) => open.has(index));
+            // On a first visit the other words are blank, so they stay put.
+            const letter = nameOrder.indexOf(key);
+            const { phase, range } = letter >= 0 ? last : turn.phase === "leaving" || returning ? turn : STILL;
+            const delay = phase === "leaving" ? away[i] * range : phase !== "arriving" ? undefined : letter < 0 ? up[i] * range : letter * LETTER;
+            const roll = phase === "leaving" ? awayRolls[i] : phase === "arriving" && letter < 0 ? upRolls[i] : phase === "arriving" || isOpen ? WORD_ROLL : undefined;
             return (
               <span
                 key={key}
-                className={`xw-cell${isName ? " is-name" : ""}${activeCells.has(key) ? " is-active" : ""}`}
-                style={{ "--r": cell.row, "--c": cell.col } as CSSProperties}
+                className={`xw-cell is-${phase}${isOpen ? " is-open" : ""}${activeCells.has(key) ? " is-active" : ""}`}
+                style={{ "--r": cell.row, "--c": cell.col, "--turn": delay === undefined ? undefined : `${delay}ms`, ...roll } as CSSProperties}
                 onMouseEnter={() => enterCell(cell)}
                 onMouseLeave={(event) => {
                   // Off the squares (onto blank paper, the corner, anywhere): let go.
@@ -84,56 +185,26 @@ export function TitleGrid({ photo, aside }: { photo: ReactNode; aside: ReactNode
                   const to = event.relatedTarget;
                   if (!(to instanceof Element && to.closest(".xw-cell"))) setActive(null);
                 }}
-                onClick={() => activeWord?.href && router.push(activeWord.href)}
+                onClick={() => {
+                  if (activeWord?.href) go(activeWord.href);
+                }}
               >
-                <Square letter={cell.letter} number={cell.number} delay={200 + (cell.row + cell.col) * 40} />
+                <Square letter={cell.letter} number={cell.number} delay={delayOf(cell)} flip={!cell.words.some((i) => openAtFirst.has(i) || !words[i].href)} />
               </span>
             );
           })}
         </div>
         <div className="xw-corner">
-          <div className="xw-photo">{photo}</div>
-          <div className="xw-aside">{aside}</div>
+          <TileFlip rows={4} cols={4} turn={turn} className="xw-photo" copy={photo}>
+            {photo}
+          </TileFlip>
+          <TileFlip rows={4} cols={6} turn={turn} className="xw-card" copy={aside}>
+            {aside}
+          </TileFlip>
         </div>
       </div>
 
-      <nav className="clue-index" aria-label="Pages">
-        {columns.map(({ direction, words }) => (
-          <div key={direction} className="clue-column">
-            <h2 className="label clue-direction">{direction}</h2>
-            <ol>
-              {words.map(({ word, index, number }) => {
-                const text = (
-                  <>
-                    <span className="clue-number">{number}</span> {word.clue} <span className="clue-count">({word.answer.length})</span>
-                  </>
-                );
-                const handlers = {
-                  onMouseEnter: () => setActive(index),
-                  onMouseLeave: () => setActive(null),
-                  onFocus: () => setActive(index),
-                  onBlur: () => setActive(null),
-                };
-                const className = `clue-link${active === index ? " is-active" : ""}`;
-                return (
-                  <li key={word.answer}>
-                    {word.href ? (
-                      <Link href={word.href} className={className} {...handlers}>
-                        {text}
-                        <span className="visually-hidden"> ({word.answer.toLowerCase()} page)</span>
-                      </Link>
-                    ) : (
-                      <span className={`${className} is-name`} {...handlers}>
-                        {text}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        ))}
-      </nav>
+      <CluePanel words={words} turn={panelUp || turn.phase === "leaving" ? STILL : turn} active={active} onGo={go} onPoint={show} onLeave={() => setActive(null)} isReady={(index) => open.has(index)} />
     </div>
   );
 }

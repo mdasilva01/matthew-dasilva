@@ -14,10 +14,14 @@
   --ink-faint: #9a96a0;
   --pen: #c8352b;
   --pencil: #3f6ea0;
-  --tape: rgba(236, 226, 196, 0.82);
 
   /* One graph-paper square, in px; the crossword squares are two. */
   --sq: 24px;
+
+  /* One square turning up or over: TURN in components/useTurning.ts. */
+  --turn-time: 1000ms;
+  /* One letter rolling in: ROLL, in the same place. */
+  --roll-time: 720ms;
 }
 
 html {
@@ -85,28 +89,6 @@ a {
   flex: 1;
 }
 
-.back-link {
-  display: inline-block;
-  font-family: var(--font-hand), cursive;
-  font-size: 1.3rem;
-  color: var(--pen);
-  text-decoration: none;
-  margin-bottom: var(--sq);
-}
-
-.back-link:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-}
-
-.prose {
-  max-width: 38rem;
-}
-
-.prose p + p {
-  margin-top: 0.9em;
-}
-
 /* --- Crossword squares ------------------------------------------------- */
 
 .squares {
@@ -150,26 +132,18 @@ a {
   color: var(--ink);
 }
 
-/* Squares flip from blank to their letter, one after another. */
+/* The back of a letter's square. */
+.square-flip .blank {
+  transform: rotateX(180deg);
+}
+
+/* A blank square that turns over to its letter, one after another along the
+   word: the same roll as everything else (tile-turn). */
 .square-flip {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  animation: flip-in 620ms cubic-bezier(0.3, 0.7, 0.3, 1.15) both;
-  animation-delay: var(--delay, 0ms);
-}
-
-.square-flip .square-face.blank {
-  transform: rotateX(180deg);
-}
-
-@keyframes flip-in {
-  from {
-    transform: rotateX(-180deg);
-  }
-  to {
-    transform: rotateX(0deg);
-  }
+  animation: tile-turn var(--roll-time) linear var(--delay, 0ms) both reverse;
 }
 
 /* --- Red pen ------------------------------------------------------------ */
@@ -194,10 +168,8 @@ a {
   stroke: var(--pen);
   stroke-width: 2.2;
   stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: pen-draw 900ms ease-out forwards;
-  animation-delay: var(--delay, 300ms);
+  /* Just there, for now. To have the pen draw it again: stroke-dasharray: 1;
+     stroke-dashoffset: 1; animation: pen-draw 900ms ease-out var(--delay, 300ms) forwards; */
 }
 
 @keyframes pen-draw {
@@ -213,37 +185,7 @@ a {
   background-position: 0 92%;
 }
 
-/* --- Taped-in paper ------------------------------------------------------ */
-
-.taped {
-  position: relative;
-  background: var(--paper-raised);
-  box-shadow:
-    0 1px 0 rgba(0, 0, 0, 0.04),
-    0 10px 24px -14px rgba(40, 30, 20, 0.35);
-}
-
-.taped::before,
-.taped::after {
-  content: "";
-  position: absolute;
-  width: 72px;
-  height: 22px;
-  background: var(--tape);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-
-.taped::before {
-  top: -10px;
-  left: 18px;
-  transform: rotate(-8deg);
-}
-
-.taped::after {
-  top: -10px;
-  right: 18px;
-  transform: rotate(7deg);
-}
+/* --- Paper --------------------------------------------------------------- */
 
 .card {
   border: 1.5px solid var(--ink);
@@ -259,158 +201,365 @@ a {
   color: var(--ink-soft);
 }
 
-/* The title-page photo turns over while the name flips in (the squares run
-   from 200ms to about 1.5s), then each strip of tape is pressed down. */
-.photo-flip {
-  transform-style: preserve-3d;
-  animation: photo-turn 850ms cubic-bezier(0.3, 0.7, 0.3, 1.1) 450ms both;
+/* A panel turning up block by block (components/TileFlip.tsx). */
+.tiles {
+  position: relative;
 }
 
-.photo-flip .title-photo-image,
-.photo-flip .title-photo-note {
-  backface-visibility: hidden;
+.tiles-real {
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
 }
 
-/* The back of the print: plain paper, initialled in pencil. */
-.photo-back {
+.tiles.is-done .tiles-real {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tiles-copies {
   position: absolute;
   inset: 0;
-  transform: rotateY(180deg);
-  backface-visibility: hidden;
-  background: var(--paper-raised);
 }
 
-.photo-back::after {
-  content: "M.D.";
+/* The first --tile-rows squares of a sheet as tall as what's in it. */
+.is-tall .tiles-copies {
+  bottom: auto;
+  height: calc(var(--step) * var(--tile-rows) + 2px);
+}
+
+.is-tall .tile-slice {
+  overflow: hidden;
+}
+
+/* Cut along the crossword's lines, in whole pixels, each square with the line on
+   both its sides, so neighbours overlap by a line and no seam shows. */
+.tile {
+  left: calc(var(--step) * var(--c));
+  top: calc(var(--step) * var(--r));
+  width: calc(var(--step) + 2px);
+  height: calc(var(--step) + 2px);
   position: absolute;
-  right: 16px;
-  bottom: 14px;
-  font-family: var(--font-hand), cursive;
-  color: var(--ink-faint);
+  /* Turning up is turning over, played backwards. */
+  animation: tile-turn var(--turn-time) linear both reverse;
 }
 
-/* Lifted a hair off the print, so in 3D the tape sits on top of the photo. */
-.photo-flip::before,
-.photo-flip::after {
-  z-index: 1;
-  animation: tape-down 260ms ease-out both;
+.tile-slice {
+  position: absolute;
+  left: calc(var(--step) * var(--c) * -1);
+  top: calc(var(--step) * var(--r) * -1);
+  width: calc(var(--step) * var(--of-cols) + 2px);
+  height: calc(var(--step) * var(--of-rows) + 2px);
 }
 
-.photo-flip::before {
-  --tape-turn: -8deg;
-  animation-delay: 1300ms;
+.tile-slice > * {
+  height: 100%;
 }
 
-.photo-flip::after {
-  --tape-turn: 7deg;
-  animation-delay: 1440ms;
+/* Leaving a page (useTurning): its squares turn over again, uncovering the
+   crossword, and the next page's turn up. */
+.tile.is-away {
+  animation-direction: normal;
 }
 
-.photo-flip .title-photo-note {
-  animation: note-in 400ms ease-out 1600ms both;
+/* Already drawn, so the pen doesn't start over. */
+.tile.is-away .pen-circle path {
+  animation: none;
+  stroke-dashoffset: 0;
 }
 
-@keyframes photo-turn {
+/* Lies flat, tips forward and goes right over until it lies flat on its back,
+   which looks like the square of the crossword it's on: nothing appears,
+   disappears or fades. Slow to lift and to settle, like something turned by
+   hand. The one animation for both ways, so they always match. */
+@keyframes tile-turn {
   from {
-    transform: perspective(900px) rotate(3deg) rotateY(-180deg);
+    transform: perspective(500px) rotateX(0deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1);
   }
   to {
-    transform: perspective(900px) rotate(3deg) rotateY(0deg);
+    transform: perspective(500px) rotateX(var(--roll, -180deg));
   }
 }
 
-@keyframes tape-down {
-  from {
-    opacity: 0;
-    transform: translateZ(2px) translateY(-6px) scale(1.25) rotate(var(--tape-turn));
-  }
-  to {
-    opacity: 1;
-    transform: translateZ(2px) translateY(0) scale(1) rotate(var(--tape-turn));
-  }
+/* A square is solid: its back is a blank square, or a black one where the
+   crossword under it is black (TileFlip, matchBacks). The back faces
+   the other way, and each side is only drawn while it faces you. No shading as
+   it tilts: that looks like fading. */
+.tile,
+.xw-cell.is-arriving .square,
+.xw-cell.is-leaving .square {
+  transform-style: preserve-3d;
 }
 
-@keyframes note-in {
-  from {
-    opacity: 0;
-  }
+.tile-front {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+
+.tile::before,
+.xw-cell.is-arriving .square::before,
+.xw-cell.is-leaving .square::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ink);
+  background: var(--paper-raised);
+  transform: rotateX(180deg);
+  backface-visibility: hidden;
+}
+
+/* Just behind the letter's square, which may be turning too, so that from
+   behind this is all there is to see: an unfound word gives nothing away. */
+.xw-cell.is-arriving .square::before,
+.xw-cell.is-leaving .square::before {
+  transform: rotateX(180deg) translateZ(1px);
+}
+
+.tile[data-black]::before {
+  background: var(--ink);
+}
+
+/* The page being left, over the one coming in (components/ghost.ts): only its
+   squares, which lie flat until the new page's start to turn. */
+.title-page.is-ghost {
+  position: absolute;
+  left: 0;
+  z-index: 5;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.is-ghost .tiles-copies,
+.is-ghost .xw-cell:is(.is-leaving, .is-arriving) {
+  visibility: visible;
+}
+
+.title-page:not(.is-going) :is(.tile.is-away, .xw-cell.is-leaving .square) {
+  animation-play-state: paused;
+}
+
+/* A square of both pages has the other page for its back. */
+.tile[data-backless]::before,
+.xw-cell[data-backless] .square::before {
+  visibility: hidden;
+}
+
+/* Nor is the far side of its letter there to be seen, once that has rolled in. */
+.xw-cell[data-backless].is-open:not([data-rolling]) .blank,
+.xw-cell[data-backless]:not(.is-open) .square-face:not(.blank) {
+  visibility: hidden;
+}
+
+.xw-cell.is-arriving .square {
+  animation: tile-turn var(--turn-time) linear var(--turn, 0ms) backwards reverse;
+}
+
+.xw-cell.is-leaving .square {
+  animation: tile-turn var(--turn-time) linear var(--turn, 0ms) both;
+}
+
+.xw-cell.is-waiting .square,
+.xw-cell.is-waiting .square-face {
+  visibility: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .square-flip,
-  .pen-circle path,
-  .photo-flip,
-  .photo-flip::before,
-  .photo-flip::after,
-  .photo-flip .title-photo-note {
+  .xw .square {
+    animation: none !important;
+    visibility: visible !important;
+  }
+
+  .square-flip {
+    animation: none !important;
+  }
+
+  .pen-circle path {
     animation: none;
     stroke-dashoffset: 0;
+  }
+
+  .tiles.is-done .paper-player iframe.is-loaded,
+  .page-blur {
+    transition: none;
+  }
+
+  .tiles-copies,
+  .is-ghost {
+    display: none;
+  }
+
+  .tiles-real {
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 
 /* --- Title page --------------------------------------------------------- */
 
-.title-photo {
-  width: 210px;
-  padding: 12px 12px 6px;
-  transform: rotate(2.5deg);
-  margin-top: var(--sq);
+/* The title page: one crossword from edge to edge. Everything on it is laid
+   out in its squares: six columns of clues, a gap, then the 17-column grid
+   (components/TitleGrid.tsx). --step is one square to the next: squares
+   share their borders (--line). */
+.title-page {
+  --cell: round(down, min(56px, calc(100vw / 25.2)), 1px);
+  --line: 2px;
+  --step: calc(var(--cell) - var(--line));
+  --field-line: var(--ink);
+  width: 100%;
+  /* Crossword to every edge of the window, the grid in the middle of it (to
+     the nearest square). */
+  min-height: 100svh;
+  padding: max(var(--step), round(down, (100svh - var(--step) * 14) / 2, var(--step))) 0 var(--step);
+  overflow: clip;
+  isolation: isolate;
 }
 
-.title-photo-image {
-  aspect-ratio: 4 / 5;
-  display: grid;
-  place-items: center;
-  background:
-    repeating-linear-gradient(135deg, rgba(27, 26, 30, 0.05) 0 8px, transparent 8px 16px),
-    #e9e3d6;
-}
-
-.title-photo-image img {
-  display: block;
+/* What the contact links draw (PenCurves). The red pen goes over every square
+   but, like ink, only shows on the light ones: the darker of the two wins, so
+   black stays exactly black. Under the paper and the photo. */
+.pen-curves {
+  position: absolute;
+  top: var(--pull, 0px);
+  left: 0;
+  z-index: 2;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  overflow: visible;
+  pointer-events: none;
+  mix-blend-mode: darken;
 }
 
-.title-photo-note {
-  text-align: center;
-  margin-top: 4px;
+.pen-curves.is-over-black {
+  mix-blend-mode: normal;
 }
 
-/* The title page: clues in a column on the left, the crossword on the
-   right (components/TitleGrid.tsx), on a wider sheet than the other pages. */
-.title-page {
-  width: min(1240px, 100% - 32px);
+.pen-curves path {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Its contact links are under the clues instead. */
+.title-page + .site-footer {
+  display: none;
+}
+
+/* Scrolling past an edge pulls the crossword along (useStretch). By `top`, not a
+   transform: that would put all of it above or below the red pen. */
+html:has(.title-page) {
+  overscroll-behavior-y: none;
 }
 
 .title-layout {
-  display: grid;
-  grid-template-columns: minmax(220px, 290px) auto;
-  justify-content: space-between;
-  align-items: start;
-  gap: calc(var(--sq) * 2);
-}
-
-.title-layout .clue-index {
-  order: -1;
-  margin-top: var(--sq);
-  grid-template-columns: 1fr;
-  gap: calc(var(--sq) * 1.5);
-}
-
-/* The crossword: 13 rows by 17 columns of squares sharing their 2px
-   borders, sized to fit beside the clues (52px at most). */
-.title-board {
-  --cell: min(52px, calc((100vw - 380px) / 17));
-  --step: calc(var(--cell) - 2px);
   position: relative;
-  width: calc(var(--step) * 16 + var(--cell));
+  top: var(--pull, 0px);
+  width: calc(var(--step) * 24 + 2px);
+  margin: 0 auto;
+}
+
+.title-board {
+  position: relative;
+  margin-left: calc(var(--step) * 7);
+  width: calc(var(--step) * 17 + 2px);
+}
+
+/* The background: lines, then the black squares (lib/field.ts). Starts whole periods (of 30 squares) up and left of the grid, so
+   the pattern lines up with it; .title-page clips the rest. */
+.title-field {
+  position: absolute;
+  z-index: -1;
+  left: calc(var(--step) * -60);
+  top: calc(var(--step) * -30);
+  width: calc(var(--step) * 180);
+  height: calc(var(--step) * 180);
+  pointer-events: none;
+  background-color: var(--paper-raised);
+  background-image: var(--field), linear-gradient(var(--field-line) var(--line), transparent var(--line)), linear-gradient(90deg, var(--field-line) var(--line), transparent var(--line));
+  background-size:
+    calc(var(--step) * 30) calc(var(--step) * 30),
+    var(--step) var(--step),
+    var(--step) var(--step);
+}
+
+/* Paper laid over the grid, cut along its lines. */
+.title-page .clue-index,
+.title-contact,
+.xw-photo img,
+.xw-aside {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+}
+
+.clue-panel {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  top: var(--step);
+  width: calc(var(--step) * 6 + 2px);
+}
+
+.title-page .clue-index {
+  height: calc(var(--step) * 8 + 2px);
+  margin: 0;
+  padding: calc(var(--step) * 0.3) calc(var(--step) * 0.35);
+  grid-template-columns: 1fr;
+  align-content: start;
+  gap: calc(var(--step) * 0.4);
+  font-size: calc(var(--cell) * 0.325);
+}
+
+/* All the type on the grid scales with the squares, so it fits its paper the
+   same way on every screen. */
+.title-page .clue-index .clue-direction {
+  font-size: 0.95em;
+  margin-bottom: 0.3em;
+}
+
+.title-page .clue-index li + li {
+  margin-top: 0.25em;
+}
+
+.title-page .clue-link {
+  padding: 0.2em 0.4em;
+  margin: 0 -0.4em;
+}
+
+.title-contact .label {
+  font-size: max(10px, calc(var(--cell) * 0.215));
+}
+
+/* One more row of the clues' paper. */
+.title-contact {
+  height: calc(var(--step) + 2px);
+  margin-top: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 calc(var(--step) * 0.35);
+}
+
+.title-contact .label {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.title-contact a:hover {
+  color: var(--pen);
 }
 
 .xw {
   --size: var(--cell);
   position: relative;
+  z-index: 1;
   width: calc(var(--step) * (var(--cols) - 1) + var(--cell));
   height: calc(var(--step) * (var(--rows) - 1) + var(--cell));
 }
@@ -429,19 +578,19 @@ a {
   margin-left: 0;
 }
 
-/* Page answers sit in pencil; the name is in ink. Pointing at a word inks
-   it in on yellow, like a solver's highlighted entry. */
-.xw-cell .square-face {
-  color: rgba(63, 110, 160, 0.55);
-  transition: color 160ms ease, background-color 160ms ease;
+/* Empty until the word is found, by pointing at its clue (TitleGrid). */
+.xw-cell:not(.is-open) .square-flip {
+  animation: none;
+  transform: rotateX(180deg);
 }
 
-.xw-cell.is-name .square-face {
-  color: var(--ink);
+/* Pointing at a word turns it yellow, like a solver's highlighted entry. */
+.xw-cell .square-face {
+  border-width: var(--line);
+  transition: background-color 160ms ease;
 }
 
 .xw-cell.is-active .square-face {
-  color: var(--ink);
   background: #fff6c9;
 }
 
@@ -449,34 +598,67 @@ a {
   font-size: max(7px, calc(var(--size) * 0.22));
 }
 
-/* The empty corner between RESUME/WRITING (column 9) and TEACHING (row 9):
-   columns 10-16, rows 0-8. The photo, then the tagline under it. */
+/* The top right corner, from column 11, which every layout leaves free
+   (scripts/layouts.mjs): the photo on rows 0-3, four squares by four, and the
+   card on rows 4-7. */
 .xw-corner {
   position: absolute;
-  z-index: 1;
-  left: calc(var(--step) * 10.4);
-  top: calc(var(--step) * 0.2);
-  width: calc(var(--step) * 6.4);
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--step) * 0.3);
+  z-index: 3;
+  left: calc(var(--step) * 11);
+  top: 0;
+  width: calc(var(--step) * 6 + 2px);
 }
 
 .xw-photo {
-  width: calc(var(--step) * 3.4);
+  width: calc(var(--step) * 4 + 2px);
+  height: calc(var(--step) * 4 + 2px);
+  margin-bottom: -2px;
 }
 
-.xw-photo .title-photo {
+.xw-photo img {
+  display: block;
   width: 100%;
-  margin: 0;
-  padding: 9px 9px 3px;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+
+.xw-card {
+  width: calc(var(--step) * 6 + 2px);
+  height: calc(var(--step) * 4 + 2px);
+}
+
+.xw-aside {
+  height: 100%;
+  padding: 0 calc(var(--step) * 0.25);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-wrap: balance;
+}
+
+/* The corner's text scales with the squares, so it always clears TEACHING. */
+.xw-corner .hand {
+  font-size: calc(var(--cell) * 0.42);
+  line-height: 1.1;
 }
 
 .title-tagline {
-  font-size: clamp(1.05rem, 1.7vw, 1.35rem);
+  font-size: calc(var(--cell) * 0.36);
   font-weight: 500;
-  line-height: 1.3;
-  margin-bottom: 10px;
+  line-height: 1.2;
+  margin-bottom: 5px;
+}
+
+.title-summary {
+  font-size: calc(var(--cell) * 0.275);
+  line-height: 1.25;
+  margin-bottom: 6px;
+}
+
+.title-summary li + li {
+  margin-top: 2px;
 }
 
 .clue-index {
@@ -494,7 +676,31 @@ a {
 }
 
 .clue-index li + li {
-  margin-top: 4px;
+  margin-top: 1px;
+}
+
+/* Set like a printed puzzle: heavy headings, bold numbers hanging in their
+   own column, clues close together. */
+.clue-index .clue-direction {
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+
+.clue-index .clue-link {
+  display: inline-grid;
+  grid-template-columns: 1.1em auto;
+  column-gap: 8px;
+  line-height: 1.3;
+}
+
+.clue-index .clue-number {
+  font-family: var(--font-grid), "Helvetica Neue", Arial, sans-serif;
+  font-weight: 800;
+  font-size: 0.95em;
+  text-align: right;
+  margin-right: 0;
 }
 
 /* Only as wide as its text, so the hover starts on the clue itself. */
@@ -507,20 +713,11 @@ a {
   cursor: pointer;
 }
 
-.clue-link.is-name {
-  cursor: default;
-  color: var(--ink-soft);
-}
-
 .clue-number {
   font-family: var(--font-mono), monospace;
   font-weight: 500;
   font-size: 0.85rem;
   margin-right: 4px;
-}
-
-.clue-count {
-  color: var(--ink-soft);
 }
 
 .clue-link.is-active,
@@ -536,10 +733,6 @@ a.clue-link:focus-visible {
   text-underline-offset: 3px;
 }
 
-.title-about {
-  margin-top: calc(var(--sq) * 2.5);
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -549,103 +742,340 @@ a.clue-link:focus-visible {
   white-space: nowrap;
 }
 
-/* Narrow screens: one column. The grid, then the corner's photo and
-   tagline below it, then the clues. */
-@media (max-width: 900px) {
-  .title-layout {
-    grid-template-columns: 1fr;
-    justify-items: center;
+/* Narrow screens: a ten-column grid, so ten squares fill the width. The words,
+   the photo and card side by side below them (row 17), then the clues (row 22):
+   the same numbers of squares as on wide ones. */
+.title-layout.is-narrow {
+  display: none;
+}
+
+@media (max-width: 1000px) {
+  .title-page {
+    --cell: round(down, min(56px, calc(100vw / 10.3)), 1px);
+    /* Room under the clues for what the contact links draw. */
+    padding: var(--step) 0 calc(var(--step) * 3);
   }
 
-  .title-layout .clue-index {
-    order: 0;
-    justify-self: stretch;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  .title-layout.is-wide {
+    display: none;
+  }
+
+  .title-layout.is-narrow {
+    display: block;
+    width: calc(var(--step) * 10 + 2px);
+    height: calc(var(--step) * 31 + 2px);
   }
 
   .title-board {
-    --cell: min(52px, calc(100vw / 17));
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    margin: 0;
+    width: 100%;
   }
 
   .xw-corner {
-    position: static;
+    left: 0;
+    top: calc(var(--step) * 17);
     width: 100%;
-    margin-top: calc(var(--sq) * 1.5);
-    flex-direction: row;
-    align-items: center;
-    gap: var(--sq);
+    display: flex;
   }
 
   .xw-photo {
     flex: none;
-    width: min(190px, 45%);
+    margin: 0 -2px 0 0;
+  }
+
+  .clue-panel {
+    left: calc(var(--step) * 2);
+    top: calc(var(--step) * 22);
+  }
+
+  .title-summary {
+    font-size: calc(var(--cell) * 0.3);
   }
 }
 
-/* --- Pages behind the index ---------------------------------------------- */
+/* --- Pages on the crossword (PageBoard) ----------------------------------- */
 
-.page-heading {
-  margin-bottom: calc(var(--sq) * 1.5);
+.only-narrow {
+  display: none;
 }
 
-.page-heading .label {
-  margin-bottom: 10px;
+.page-board {
+  position: relative;
+  top: var(--pull, 0px);
+  width: calc(var(--step) * 24 + 2px);
+  min-height: calc(var(--step) * 11);
+  margin: 0 auto;
 }
 
-.section-label {
-  margin: calc(var(--sq) * 1.5) 0 12px;
+/* Where the title page has its grid, so the black squares don't move. */
+.page-field {
+  position: absolute;
+  left: calc(var(--step) * 7);
+  top: 0;
 }
 
-/* Four projects, two rows of two; every card in a row the same height, so
-   the sketches, numbers and links line up across. One column on phones. */
-.project-grid {
+/* On a puzzle's page the crossword goes slowly out of focus. It's far bigger than the
+   window, so it's blurred through a pane the window's size, over it and under
+   everything else. */
+.page-blur {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(0);
+  backdrop-filter: blur(0);
+  transition:
+    -webkit-backdrop-filter var(--blur-time, 3500ms) ease-in-out,
+    backdrop-filter var(--blur-time, 3500ms) ease-in-out;
+}
+
+.page-blur.is-on {
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.page-content {
+  margin-left: calc(var(--step) * 7);
+  padding-top: var(--step);
+}
+
+/* The page's word, then the way back at the far end of the same row. */
+.page-head {
+  position: relative;
+  height: calc(var(--step) + 2px);
+  margin-bottom: calc(var(--step) - 2px);
+}
+
+.page-word .xw {
+  display: block;
+}
+
+.page-word {
+  width: calc(var(--step) * var(--cols) + 2px);
+  height: calc(var(--step) + 2px);
+}
+
+.page-back {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  top: 0;
+  width: calc(var(--step) * 5 + 2px);
+  height: calc(var(--step) + 2px);
+}
+
+.page-back .hand {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  font-size: calc(var(--cell) * 0.38);
+  line-height: 1;
+  text-decoration: none;
+}
+
+.page-back a:hover,
+.page-back a:focus-visible {
+  background: #fff6c9;
+}
+
+/* Sheets of paper in the crossword's own rows and columns (PageBoard works out
+   where). Each is 2px over, to share its neighbour's line. */
+.page-blocks {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
-  gap: calc(var(--sq) * 1.5);
+  grid-template-columns: repeat(17, var(--step));
+  grid-auto-rows: var(--step);
 }
 
-@media (max-width: 700px) {
-  .project-grid {
-    grid-template-columns: 1fr;
-    grid-auto-rows: auto;
+.page-block {
+  z-index: 3;
+  grid-row: var(--row) / span var(--rows);
+  grid-column: var(--col) / span var(--cols);
+  width: calc(var(--step) * var(--cols) + 2px);
+  height: calc(var(--step) * var(--rows) + 2px);
+}
+
+.page-blocks.is-tall {
+  display: block;
+}
+
+.is-tall .page-block {
+  width: 100%;
+  height: auto;
+}
+
+.clue-link.is-current {
+  background: #fff6c9;
+}
+
+@media (max-width: 1000px) {
+  .only-wide {
+    display: none;
   }
+
+  .only-narrow {
+    display: block;
+  }
+
+  /* Eight squares across: a project card, or PROJECTS. */
+  .title-page.is-inner {
+    --cell: round(down, min(56px, calc(100vw / 8.5)), 1px);
+  }
+
+  .page-board {
+    width: calc(var(--step) * 8 + 2px);
+  }
+
+  .page-field {
+    left: 0;
+  }
+
+  .page-content {
+    margin-left: 0;
+    padding-top: 0;
+  }
+
+  .page-head {
+    height: calc(var(--step) * 3 + 2px);
+  }
+
+  .page-word {
+    top: calc(var(--step) * 2);
+  }
+
+  .page-back {
+    right: auto;
+    left: 0;
+  }
+
+  .page-blocks {
+    grid-template-columns: repeat(8, var(--step));
+  }
+
+  .page-block {
+    grid-row: var(--narrow-row) / span var(--rows);
+    grid-column: var(--narrow-col) / span var(--cols);
+  }
+
+  .page-board .clue-panel {
+    position: relative;
+    left: var(--step);
+    top: 0;
+    margin-top: var(--step);
+  }
+}
+
+/* --- Paper on the crossword ------------------------------------------------ */
+
+/* Its type scales with the squares, like all of the crossword's. */
+.paper {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--cell) * 0.13);
+  padding: calc(var(--cell) * 0.28);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  font-size: calc(var(--cell) * 0.32);
+  line-height: 1.4;
+}
+
+.paper.is-centered {
+  justify-content: center;
+}
+
+.paper .label,
+.paper .tag {
+  font-size: max(9px, calc(var(--cell) * 0.2));
+}
+
+.paper .hand {
+  font-size: calc(var(--cell) * 0.42);
+  line-height: 1.15;
+}
+
+.paper h2,
+.paper h3 {
+  font-family: var(--font-grid), sans-serif;
+  font-weight: 900;
+  font-size: calc(var(--cell) * 0.36);
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.paper-lead {
+  font-size: 1.3em;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.paper-strip {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 calc(var(--cell) * 0.28);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  font-size: calc(var(--cell) * 0.36);
+  line-height: 1;
+}
+
+.paper-links a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.paper-links a:hover {
+  color: var(--pen);
+}
+
+/* Spotify's, SoundCloud's and Instagram's players, filling what's left of the sheet. */
+.paper-player {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.paper-player iframe {
+  display: block;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  opacity: 0;
+}
+
+/* Too much to cut into squares, so they fade in on paper that has landed. */
+.tiles.is-done .paper-player iframe.is-loaded {
+  opacity: 1;
+  transition: opacity 1800ms ease-in-out;
 }
 
 .project-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 18px 18px 16px;
-}
-
-.project-card h2 {
-  font-family: var(--font-grid), sans-serif;
-  font-weight: 900;
-  font-size: 1.15rem;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+  font-size: calc(var(--cell) * 0.3);
 }
 
 .project-number {
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  gap: calc(var(--cell) * 0.24);
   margin-top: auto;
-  padding-top: 6px;
 }
 
 .project-number strong {
   font-family: var(--font-grid), sans-serif;
   font-weight: 900;
-  font-size: 1.35rem;
+  font-size: calc(var(--cell) * 0.4);
 }
 
-.project-number .hand {
-  font-size: 1.25rem;
+.paper .project-number .hand {
+  font-size: calc(var(--cell) * 0.38);
+  line-height: 1.1;
 }
 
 .tags {
@@ -655,116 +1085,76 @@ a.clue-link:focus-visible {
 }
 
 .sketch {
+  flex: none;
   width: 100%;
-  height: auto;
+  height: calc(var(--step) * 3);
   border-bottom: 1px dashed var(--ink-faint);
-  padding-bottom: 8px;
+  padding-bottom: calc(var(--cell) * 0.15);
 }
 
 .sketch path,
 .sketch rect,
 .sketch circle {
   fill: none;
-  stroke: var(--pencil);
+  stroke: var(--ink);
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
+.sketch path.sketch-red {
+  stroke: var(--pen);
+}
+
 .sketch .sketch-fill {
-  fill: var(--pencil);
-  fill-opacity: 0.35;
+  fill: var(--paper);
 }
 
-.entry-list {
-  display: grid;
-  gap: 14px;
-  max-width: 44rem;
-}
-
-.entry {
-  padding: 14px 18px;
-}
-
-.entry h3 {
-  font-weight: 600;
-  font-size: 1.1rem;
-}
-
-.entry .hand {
-  font-size: 1.15rem;
-  margin-top: 4px;
-}
-
-.puzzle-shelf {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: var(--sq);
-  margin-bottom: calc(var(--sq) * 1.5);
-}
-
+/* A puzzle to open: its grid in little (lib/puzzlePicture.ts), and its name. */
 .puzzle-tile {
-  aspect-ratio: 1;
-  display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
   text-align: center;
-  padding: 14px;
   text-decoration: none;
 }
 
-.puzzle-tile.is-link:hover {
-  box-shadow: 4px 4px 0 var(--ink);
-  transform: translate(-2px, -2px);
+.puzzle-tile:hover,
+.puzzle-tile:focus-visible {
+  background: #fff6c9;
 }
 
-.puzzle-tile.is-link {
-  transition: transform 120ms, box-shadow 120ms;
+.puzzle-tile .label {
+  color: var(--ink);
 }
 
-.puzzle-tile.is-soon {
-  border-style: dashed;
-  background: transparent;
-}
-
-/* A tile's little picture of its grid. */
 .puzzle-thumb {
-  display: grid;
-  grid-template-columns: repeat(var(--w), 1fr);
-  width: 58%;
-  aspect-ratio: 1;
-  border: 1.5px solid var(--ink);
-  background: var(--ink);
-  gap: 1px;
-}
-
-.puzzle-thumb span {
-  background: var(--paper-raised);
-}
-
-.puzzle-thumb span.is-black {
-  background: var(--ink);
+  width: calc(var(--step) * 3);
+  height: calc(var(--step) * 3);
+  border: 2px solid var(--ink);
+  background-size: 100% 100%;
 }
 
 /* --- A puzzle's page -------------------------------------------------- */
 
-.puzzle-heading {
-  margin-bottom: var(--sq);
+.puzzle-heading h1 {
+  font-family: var(--font-grid), sans-serif;
+  font-weight: 900;
+  font-size: calc(var(--cell) * 0.5);
+  line-height: 1.1;
+  text-transform: uppercase;
+  margin: 2px 0;
 }
 
-.puzzle-heading h1 {
-  font-size: clamp(1.8rem, 4vw, 2.4rem);
-  line-height: 1.1;
-  margin: 4px 0 2px;
+.puzzle-heading .hand {
+  font-size: calc(var(--cell) * 0.38);
 }
 
 .cw-button {
   border: 1.5px solid var(--ink);
   background: var(--paper-raised);
   color: var(--ink);
-  padding: 5px 11px;
+  font-size: max(9px, calc(var(--cell) * 0.2));
+  padding: 0.45em 0.8em;
   cursor: pointer;
 }
 
@@ -787,31 +1177,49 @@ a.clue-link:focus-visible {
   border-color: var(--pen);
 }
 
-/* Crossword: grid and its tools on the left, clues on the right. */
+/* The player: one sheet of paper, 17 squares by 12. The grid is always nine
+   squares by nine of the page's, however many it has itself, with its clues
+   beside it. */
+.cw-sheet {
+  min-height: calc(var(--step) * 12 + 2px);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+}
+
 .cw {
-  /* Bigger squares for small grids: a mini's are 80px, a 15 x 15's 36px. */
-  --cs: min(clamp(36px, calc(420px / var(--w)), 80px), calc((100vw - 36px - var(--w) * 1px) / var(--w)));
+  --cs: calc((var(--step) * 9 - 4px - (var(--w) - 1) * 1px) / var(--w));
   display: grid;
-  grid-template-columns: auto minmax(240px, 1fr);
-  gap: calc(var(--sq) * 2);
-  align-items: start;
+  grid-template-columns: calc(var(--step) * 9) minmax(0, 1fr);
+  gap: calc(var(--step) * 0.5);
+  padding: calc(var(--step) * 0.4) calc(var(--step) * 0.4) calc(var(--step) * 0.3);
 }
 
-.cw-play {
-  width: max(calc(var(--cs) * var(--w)), min(340px, 100%));
+/* As tall as the grid's side, and the clues scroll. */
+.cw-side {
+  contain: size;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--step) * 0.25);
 }
 
-.cw-grid {
-  width: fit-content;
-  margin-inline: auto;
+.cw-top {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--step) * 0.2);
+}
+
+.cw-grid.is-picture {
+  display: block;
+  width: calc(var(--step) * 9);
+  height: calc(var(--step) * 9);
+  background-size: 100% 100%;
 }
 
 .cw-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
+  gap: 6px;
 }
 
 .cw-clock {
@@ -846,12 +1254,14 @@ a.clue-link:focus-visible {
 }
 
 .cw-current {
-  min-height: 3.2em;
-  margin-bottom: 8px;
+  height: calc(var(--step) * 1.2);
+  overflow-y: auto;
+  margin-bottom: calc(var(--step) * 0.2);
+  font-size: calc(var(--cell) * 0.31);
   background: #fff6c9;
   border: 1.5px solid var(--ink);
-  padding: 6px 10px;
-  line-height: 1.35;
+  padding: 0.35em 0.6em;
+  line-height: 1.3;
 }
 
 .cw-current .label {
@@ -977,14 +1387,19 @@ a.clue-link:focus-visible {
 }
 
 .cw-message {
-  margin-top: 10px;
+  height: calc(var(--step) * 0.8);
+  display: flex;
+  align-items: end;
+  font-size: calc(var(--cell) * 0.42);
+  line-height: 1.1;
 }
 
 .cw-clues {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--sq) calc(var(--sq) * 1.5);
-  max-height: calc(var(--cs) * var(--h) + 7em);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--step) * 0.4);
   overflow-y: auto;
 }
 
@@ -993,7 +1408,7 @@ a.clue-link:focus-visible {
   width: 100%;
   text-align: left;
   font: inherit;
-  font-size: 0.98rem;
+  font-size: max(13px, calc(var(--cell) * 0.29));
   line-height: 1.35;
   padding: 4px 8px;
   border-left: 3px solid transparent;
@@ -1056,17 +1471,62 @@ a.clue-link:focus-visible {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1000px) {
   .cw {
-    grid-template-columns: 1fr;
+    --cs: calc((var(--step) * 8 - 2px - (var(--w) - 1) * 1px) / var(--w));
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--step) * 0.3);
+    padding: calc(var(--step) * 0.3) 0;
   }
 
-  .cw-play {
-    margin: 0 auto;
+  /* Its name and tools, then the grid from edge to edge, then the clues. */
+  .cw-side {
+    display: contents;
+  }
+
+  .cw-top {
+    order: -1;
+  }
+
+  .cw-top,
+  .cw-clues {
+    padding: 0 calc(var(--step) * 0.3);
   }
 
   .cw-clues {
-    max-height: none;
+    flex: none;
+    overflow: visible;
+  }
+
+  .cw-current {
+    height: auto;
+    min-height: calc(var(--step) * 1.4);
+    margin: 0 calc(var(--step) * 0.3) calc(var(--step) * 0.3);
+    font-size: max(14px, calc(var(--cell) * 0.31));
+  }
+
+  .cw-grid,
+  .cw-grid.is-picture {
+    margin: 0 -2px;
+    width: calc(var(--step) * 8 + 2px);
+  }
+
+  .cw-grid.is-picture {
+    height: calc(var(--step) * 8 + 2px);
+  }
+
+  .cw-message {
+    height: auto;
+    padding: 0.4em calc(var(--step) * 0.3) 0;
+  }
+
+  .cw-message:empty {
+    display: none;
+  }
+
+  .cw-keys {
+    padding: 0 4px;
   }
 }
 
@@ -1105,53 +1565,6 @@ a.clue-link:focus-visible {
 
 }
 
-.resume-download {
-  margin: 16px 0 24px;
-}
-
-.resume-download a {
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.entry-link {
-  margin-top: 8px;
-}
-
-.entry-link a {
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.entry-link a:hover {
-  color: var(--pen);
-}
-
-/* Instagram's player, centred in its card at its own width (up to 540px). */
-.instagram-embed {
-  margin-top: 14px;
-  display: flex;
-  justify-content: center;
-}
-
-.instagram-embed .instagram-media {
-  width: 100%;
-  max-width: 540px;
-  margin: 0 !important;
-}
-
-/* SoundCloud's track list, full card width. */
-.soundcloud-embed {
-  margin-top: 14px;
-}
-
-.soundcloud-embed iframe {
-  display: block;
-  width: 100%;
-  height: 360px;
-  border: 0;
-}
-
 /* A project card's links, side by side. */
 .project-links {
   display: flex;
@@ -1160,52 +1573,6 @@ a.clue-link:focus-visible {
   min-height: 1.5em;
 }
 
-/* Spotify's compact playlist player, full card width, stacked. */
-.spotify-embed {
-  margin-top: 14px;
-}
-
-.spotify-embed iframe {
-  display: block;
-  width: 100%;
-  height: 152px;
-  border: 0;
-  border-radius: 12px;
-}
-
-/* --- Axes and the sine wave (title page; components/GraphAxes.tsx) ------- */
-
 body {
   position: relative;
-}
-
-.graph-axes {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: visible;
-}
-
-.title-page > :not(.graph-axes) {
-  position: relative;
-  z-index: 1;
-}
-
-/* The axes are hidden (December 2026): the curves still run on them, but
-   only the red pen shows. Delete `display: none` to bring them back. */
-.graph-axes .axis {
-  display: none;
-  fill: none;
-  stroke: rgba(27, 26, 30, 0.55);
-  stroke-width: 1.25;
-}
-
-.hover-graphics .fx-pen {
-  fill: none;
-  stroke: var(--pen);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }

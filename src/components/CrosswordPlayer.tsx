@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { puzzlesCopy } from "@/lib/content";
+import { useWholeSquares } from "./useWholeSquares";
 import { wordsOf, type Crossword, type Word } from "@/lib/puzzles";
 
 // Play a crossword on the page, in the site's squares.
@@ -16,7 +18,8 @@ type Saved = { entries: string[]; wrong: number[]; revealed: number[]; seconds: 
 
 const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 
-export function CrosswordPlayer({ puzzle }: { puzzle: Crossword }) {
+export function CrosswordPlayer({ puzzle, heading }: { puzzle: Crossword; heading: ReactNode }) {
+  const sheet = useWholeSquares();
   const height = puzzle.grid.length;
   const width = puzzle.grid[0].length;
   const solution = useMemo(() => puzzle.grid.join(""), [puzzle]);
@@ -235,35 +238,9 @@ export function CrosswordPlayer({ puzzle }: { puzzle: Crossword }) {
   }));
 
   return (
-    <div className={`cw${done ? " is-done" : ""}`} style={{ "--w": width, "--h": height } as CSSProperties}>
+    <div ref={sheet} className="cw-sheet">
+      <div className={`cw${done ? " is-done" : ""}`} style={{ "--w": width, "--h": height } as CSSProperties}>
       <div className="cw-play">
-        <div className="cw-bar">
-          <span className="label cw-clock" aria-label={`Time ${clock}`}>
-            {clock}
-          </span>
-          <div className="cw-tools">
-            {(["check", "reveal"] as const).map((kind) => (
-              <div key={kind} className="cw-tool">
-                <button type="button" className="label cw-button" aria-expanded={menu === kind} onClick={() => setMenu(menu === kind ? null : kind)} disabled={done}>
-                  {kind}
-                </button>
-                {menu === kind && (
-                  <div className="cw-menu card">
-                    {(["square", "word", "puzzle"] as const).map((what) => (
-                      <button key={what} type="button" className="label cw-button" onClick={() => (kind === "check" ? check(what) : reveal(what))}>
-                        {what}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-            <button type="button" className="label cw-button" onClick={restart}>
-              start over
-            </button>
-          </div>
-        </div>
-
         <p className="cw-current" aria-live="polite">
           {activeWord && (
             <>
@@ -307,11 +284,9 @@ export function CrosswordPlayer({ puzzle }: { puzzle: Crossword }) {
           })}
         </div>
 
-        {done ? (
-          <p className="hand cw-message">Solved in {clock}{revealed.size > 0 ? ", with a little help" : ""}. Nice.</p>
-        ) : filled && !correct ? (
-          <p className="hand cw-message">All filled, but something&apos;s off. Try check.</p>
-        ) : null}
+        <p className="hand cw-message">
+          {done ? (revealed.size > 0 ? puzzlesCopy.solvedWithHelp : puzzlesCopy.solved).replace("0:00", clock) : filled ? puzzlesCopy.wrong : null}
+        </p>
 
         <div className="cw-keys" aria-hidden="true">
           {KEY_ROWS.map((row, i) => (
@@ -336,6 +311,36 @@ export function CrosswordPlayer({ puzzle }: { puzzle: Crossword }) {
         </div>
       </div>
 
+      <div className="cw-side">
+        <div className="cw-top">
+          {heading}
+        <div className="cw-bar">
+          <span className="label cw-clock" aria-label={`Time ${clock}`}>
+            {clock}
+          </span>
+          <div className="cw-tools">
+            {(["check", "reveal"] as const).map((kind) => (
+              <div key={kind} className="cw-tool">
+                <button type="button" className="label cw-button" aria-expanded={menu === kind} onClick={() => setMenu(menu === kind ? null : kind)} disabled={done}>
+                  {kind}
+                </button>
+                {menu === kind && (
+                  <div className="cw-menu card">
+                    {(["square", "word", "puzzle"] as const).map((what) => (
+                      <button key={what} type="button" className="label cw-button" onClick={() => (kind === "check" ? check(what) : reveal(what))}>
+                        {what}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+            <button type="button" className="label cw-button" onClick={restart}>
+              start over
+            </button>
+          </div>
+        </div>
+        </div>
       <div className="cw-clues">
         {columns.map(({ dir, list }) => (
           <section key={dir}>
@@ -361,6 +366,8 @@ export function CrosswordPlayer({ puzzle }: { puzzle: Crossword }) {
             </ol>
           </section>
         ))}
+      </div>
+      </div>
       </div>
     </div>
   );

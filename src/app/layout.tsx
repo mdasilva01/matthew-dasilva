@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Caveat, IBM_Plex_Mono, Libre_Franklin, Newsreader } from "next/font/google";
 import { Footer } from "@/components/Footer";
+import { everywhere } from "@/lib/content";
 import "./globals.css";
 
 // Crossword squares: heavy, upright capitals like a printed puzzle's fill.
@@ -17,7 +18,7 @@ const plexMono = IBM_Plex_Mono({ variable: "--font-mono", subsets: ["latin"], we
 
 export const metadata: Metadata = {
   title: "Matthew DaSilva",
-  description: "ML engineer, maths person, crossword setter: projects, music, puzzles and teaching.",
+  description: everywhere.description,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

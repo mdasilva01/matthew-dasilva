@@ -1,11 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BoardPage } from "@/components/BoardPage";
 import { CrosswordPlayer } from "@/components/CrosswordPlayer";
-import { allPuzzles, puzzleBySlug } from "@/lib/puzzles";
-
-export function generateStaticParams() {
-  return allPuzzles.map((puzzle) => ({ slug: puzzle.slug }));
-}
+import { PlayerCopy } from "@/components/PlayerCopy";
+import { everywhere, puzzlesCopy } from "@/lib/content";
+import { puzzleBySlug } from "@/lib/puzzles";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const puzzle = puzzleBySlug((await params).slug);
@@ -15,21 +13,34 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function PuzzlePage({ params }: { params: Promise<{ slug: string }> }) {
   const puzzle = puzzleBySlug((await params).slug);
   if (!puzzle) notFound();
-  const kind = puzzle.kind === "mini" ? "Mini" : "Crossword";
+  // The puzzle file says whether it was published; copy.html says how that reads.
+  const credit = puzzle.note && (puzzle.slug === "parallels" ? puzzlesCopy.creditParallels : puzzlesCopy.credit);
+  const heading = (
+    <header className="puzzle-heading">
+      <p className="label">
+        {puzzle.kind === "mini" ? "Mini" : "Crossword"}
+        {puzzle.author && ` · by ${puzzle.author}`}
+      </p>
+      <h1>{puzzle.title}</h1>
+      {credit && <p className="hand">{credit}</p>}
+    </header>
+  );
   return (
-    <main className="page puzzle-page">
-      <Link href="/puzzles" className="back-link">
-        ← all puzzles
-      </Link>
-      <header className="puzzle-heading">
-        <p className="label">
-          {kind}
-          {puzzle.author && ` · by ${puzzle.author}`}
-        </p>
-        <h1>{puzzle.title}</h1>
-        {puzzle.note && <p className="hand">{puzzle.note}</p>}
-      </header>
-      <CrosswordPlayer puzzle={puzzle} />
-    </main>
+    <BoardPage
+      href="/puzzles"
+      back={{ href: "/puzzles", label: everywhere.backToPuzzles }}
+      blocks={[
+        {
+          key: puzzle.slug,
+          side: "left",
+          rows: 12,
+          cols: 17,
+          // Taller than this; these are the squares in view.
+          narrow: { rows: 20, cols: 8 },
+          content: <CrosswordPlayer puzzle={puzzle} heading={heading} />,
+          copy: <PlayerCopy puzzle={puzzle} heading={heading} />,
+        },
+      ]}
+    />
   );
 }
