@@ -3,8 +3,8 @@ Pack a month of 2026 for the site's station map: public/subway/{november.bin,sta
 
     python pack_map.py <NYC-Subway-Pedestrian-Flow folder> public/subway <hour-ahead .npy> <week-ahead .npy>
 
-Reads the riders from small_model/ there (branch small-model). The forecasts, every hour of 2026, come from
-hour_ahead_2026.py and week_ahead_november.py.
+Reads the riders from small_model/ there (branch small-model). The forecasts, shaped as every
+hour of 2026, come from november_2026.py, run once for each model.
 november.bin is gzipped rider counts, one per hour and station, as 16-bit numbers with all their low
 bytes first and then all their high ones: the riders from a week before the month to its end, then how
 far each model's forecast for the month is from them. stations.json has each station's 2023 range, too.
