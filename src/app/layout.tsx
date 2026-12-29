@@ -20,8 +20,10 @@ const caveat = Caveat({ variable: "--font-hand", subsets: ["latin"], weight: ["5
 const plexMono = IBM_Plex_Mono({ variable: "--font-mono", subsets: ["latin"], weight: ["400", "500"] });
 
 export const metadata: Metadata = {
-  title: "Matthew DaSilva",
+  title: { default: "Matthew DaSilva", template: "%s · Matthew DaSilva" },
   description: everywhere.description,
+  openGraph: { type: "website", siteName: "Matthew DaSilva" },
+  twitter: { card: "summary_large_image" },
 };
 
 /** Made on the server for each visit: this, and the crossword with it, stays from page to page. */

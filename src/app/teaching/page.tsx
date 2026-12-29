@@ -1,12 +1,12 @@
-import { BoardPage, Entry, strip } from "@/components/BoardPage";
+import { BoardPage, Entry, Note, strip } from "@/components/BoardPage";
 import type { Block } from "@/components/PageBoard";
 import { problemSets, teaching } from "@/lib/content";
 
-export const metadata = { title: "Teaching · Matthew DaSilva" };
+export const metadata = { title: "Teaching" };
 
 export default function TeachingPage() {
   const sets: Block[] = problemSets
-    ? [strip("Problem sets", "right"), { key: "sets", side: "right", rows: 2, isJoined: true, content: <div className="paper is-centered"><p className="hand">{problemSets}</p></div> }]
+    ? [strip("Problem sets", "right"), { key: "sets", side: "right", rows: 2, isJoined: true, content: <Note isHand>{problemSets}</Note> }]
     : [];
   const taught: Block[] = teaching.map((item) => ({
     key: item.place,

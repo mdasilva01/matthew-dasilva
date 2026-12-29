@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { BoardPage, strip } from "@/components/BoardPage";
+import { BoardPage, Note, strip } from "@/components/BoardPage";
 import type { Block } from "@/components/PageBoard";
 import { puzzlesCopy } from "@/lib/content";
 import { puzzlePicture } from "@/lib/puzzlePicture";
 import { allPuzzles, type Puzzle } from "@/lib/puzzles";
 
-export const metadata = { title: "Puzzles · Matthew DaSilva" };
+export const metadata = { title: "Puzzles" };
 
 const shelves: { title: string; kind: Puzzle["kind"]; side: Block["side"] }[] = [
   { title: "Crosswords", kind: "crossword", side: "left" },
@@ -28,11 +28,11 @@ const tile = (puzzle: Puzzle, side: Block["side"]): Block => ({
 });
 
 export default function PuzzlesPage() {
-  const intro: Block[] = puzzlesCopy.intro ? [{ key: "intro", side: "right", rows: 2, content: <div className="paper is-centered"><p>{puzzlesCopy.intro}</p></div> }] : [];
+  const intro: Block[] = puzzlesCopy.intro ? [{ key: "intro", side: "right", rows: 2, content: <Note>{puzzlesCopy.intro}</Note> }] : [];
   const blocks = shelves.flatMap(({ title, kind, side }) => {
     const list = allPuzzles.filter((puzzle) => puzzle.kind === kind);
     const soon: Block[] =
-      list.length < 3 && puzzlesCopy.soon ? [{ key: `${kind}-soon`, side, rows: 5, cols: 4, isJoined: true, content: <div className="paper is-centered"><p className="hand">{puzzlesCopy.soon}</p></div> }] : [];
+      list.length < 3 && puzzlesCopy.soon ? [{ key: `${kind}-soon`, side, rows: 5, cols: 4, isJoined: true, content: <Note isHand>{puzzlesCopy.soon}</Note> }] : [];
     return [strip(title, side), ...list.map((puzzle) => tile(puzzle, side)), ...soon];
   });
   return <BoardPage href="/puzzles" blocks={[...intro, ...blocks]} />;

@@ -1,11 +1,10 @@
-import { BoardPage, Entry } from "@/components/BoardPage";
-import { InstagramEmbed } from "@/components/InstagramEmbed";
+import { BoardPage, Entry, Note } from "@/components/BoardPage";
+import { OutLink } from "@/components/links";
 import type { Block } from "@/components/PageBoard";
-import { SoundCloudEmbed } from "@/components/SoundCloudEmbed";
-import { SpotifyEmbed } from "@/components/SpotifyEmbed";
+import { Player } from "@/components/Player";
 import { music, type MusicPiece } from "@/lib/content";
 
-export const metadata = { title: "Music · Matthew DaSilva" };
+export const metadata = { title: "Music" };
 
 /** `isCopy`: for the squares that turn, with blank paper where the players go. */
 function Piece({ piece, isCopy = false }: { piece: MusicPiece; isCopy?: boolean }) {
@@ -15,16 +14,13 @@ function Piece({ piece, isCopy = false }: { piece: MusicPiece; isCopy?: boolean 
       {piece.note && <p className={link || playlists ? undefined : "hand"}>{piece.note}</p>}
       {(playlists || embed) && (
         <div className="paper-player">
-          {!isCopy && playlists?.map((playlist) => <SpotifyEmbed key={playlist.href} url={playlist.href} title={`${playlist.title} on Spotify`} />)}
-          {!isCopy && link && embed === "instagram" && <InstagramEmbed url={link.href} label={link.label} />}
-          {!isCopy && link && embed === "soundcloud" && <SoundCloudEmbed url={link.href} title={`${piece.title} on SoundCloud`} />}
+          {!isCopy && playlists?.map((playlist) => <Player key={playlist.href} kind="spotify" url={playlist.href} title={`${playlist.title} on Spotify`} />)}
+          {!isCopy && link && embed && <Player kind={embed} url={link.href} title={embed === "instagram" ? link.label : `${piece.title} on SoundCloud`} />}
         </div>
       )}
       {link && !embed && (
         <p className="paper-links">
-          <a href={link.href} target="_blank" rel="noopener noreferrer" className="label pen-underline">
-            {link.label} ↗
-          </a>
+          <OutLink {...link} />
         </p>
       )}
     </Entry>
@@ -32,7 +28,7 @@ function Piece({ piece, isCopy = false }: { piece: MusicPiece; isCopy?: boolean 
 }
 
 export default function MusicPage() {
-  const intro: Block[] = music.intro ? [{ key: "intro", side: "left", rows: 2, content: <div className="paper is-centered"><p>{music.intro}</p></div> }] : [];
+  const intro: Block[] = music.intro ? [{ key: "intro", side: "left", rows: 2, content: <Note>{music.intro}</Note> }] : [];
   const pieces = music.pieces.map((piece, index): Block => {
     const hasPlayer = Boolean(piece.playlists || piece.embed);
     // The first is on the left, under the intro if there is one; the rest are on the right.

@@ -1,15 +1,10 @@
-import { contact, everywhere } from "@/lib/content";
+import { ContactLinks } from "./links";
+import { everywhere } from "@/lib/content";
 
 export function Footer() {
   return (
     <footer className="site-footer">
-      <nav aria-label="Contact" className="site-footer-links">
-        {contact.map((item) => (
-          <a key={item.label} href={item.href} className="label">
-            {item.label}
-          </a>
-        ))}
-      </nav>
+      <ContactLinks className="site-footer-links" />
       <p className="label">{everywhere.footer}</p>
     </footer>
   );

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Figure, PlayButton, type FigureProps } from "./Figure";
 import { waves } from "./foliageWaves";
-import type { ProjectPage } from "@/lib/content";
 
 // Four random sounds, each walked toward a word, to listen to: a row for each
 // walk, a square for each stop on the way.
@@ -16,7 +16,7 @@ type Square = { word: string; stop: number };
 /** Where it was left, so the squares that turn over show the same thing. */
 let latest: Square = { word: WALKS[0], stop: 0 };
 
-export function FoliageFigure({ title, note, labels, slider, sounds = [] }: ProjectPage["figure"]) {
+export function FoliageFigure({ title, note, labels, slider, sounds = [] }: FigureProps) {
   const [shown, setShown] = useState(() => latest);
   /** How far through the clip it is, from 0 to 1; null when nothing's playing. */
   const [time, setTime] = useState<number | null>(null);
@@ -53,8 +53,7 @@ export function FoliageFigure({ title, note, labels, slider, sounds = [] }: Proj
   const wave = waves[clipOf(shown.word, shown.stop)];
   const gap = WIDTH / wave.length;
   return (
-    <section className="paper foliage-figure">
-      <h2>{title}</h2>
+    <Figure title={title} note={note} className="foliage-figure">
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true">
         {wave.map((height, i) => {
           const half = Math.max(0.6, (height / 100) * (HEIGHT / 2 - 1));
@@ -72,32 +71,27 @@ export function FoliageFigure({ title, note, labels, slider, sounds = [] }: Proj
         {WALKS.map((word, row) => {
           const [name, type = ""] = (sounds[row] ?? word).split(",").map((part) => part.trim());
           return [
-          <span key={word} className="grid-letters foliage-word" aria-hidden="true">
-            {name}
-            <span className="label">{type}</span>
-          </span>,
-          ...STOPS.map((each) => {
-            const isShown = shown.word === word && shown.stop === each;
-            const isPlaying = isShown && time !== null;
-            return (
-              <button
-                key={`${word}-${each}`}
-                type="button"
-                className={isShown ? "is-shown" : undefined}
-                aria-label={`${isPlaying ? "Stop" : "Play"}: ${each ? `${type}, ${each}% of the way to ${name}` : `${type}, the random start of the walk to ${name}`}`}
-                onClick={() => play({ word, stop: each })}
-              >
-                <svg viewBox="0 0 10 10" aria-hidden="true">
-                  <path d={isPlaying ? "M 2 2 H 8 V 8 H 2 Z" : "M 2.5 1.5 L 8.5 5 L 2.5 8.5 Z"} />
-                </svg>
-              </button>
-            );
-          }),
+            <span key={word} className="grid-letters foliage-word" aria-hidden="true">
+              {name}
+              <span className="label">{type}</span>
+            </span>,
+            ...STOPS.map((each) => {
+              const isShown = shown.word === word && shown.stop === each;
+              const isPlaying = isShown && time !== null;
+              return (
+                <PlayButton
+                  key={`${word}-${each}`}
+                  icon={isPlaying ? "stop" : "play"}
+                  isShown={isShown}
+                  label={`${isPlaying ? "Stop" : "Play"}: ${each ? `${type}, ${each}% of the way to ${name}` : `${type}, the random start of the walk to ${name}`}`}
+                  onClick={() => play({ word, stop: each })}
+                />
+              );
+            }),
           ];
         })}
       </div>
       <p>{labels[4]}</p>
-      <p className="hand">{note}</p>
-    </section>
+    </Figure>
   );
 }

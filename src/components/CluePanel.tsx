@@ -1,16 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, type ReactNode } from "react";
+import { useRef } from "react";
+import { ContactLinks } from "./links";
 import { TileFlip } from "./TileFlip";
 import { isPlainClick, type Turn } from "./useTurning";
-import { contact, gridNumbers, type GridWord } from "@/lib/content";
-
-const [ROWS, COLS] = [9, 6];
-/** Squares in the panel. */
-export const PANEL = ROWS * COLS;
-
-type Row = { word: GridWord; index: number; number: number };
+import { gridNumbers, keyOf, wordsOn, type Shape } from "@/lib/content";
 
 /**
  * The clues, six squares by nine, with the contact links in the last row. On
@@ -18,7 +13,7 @@ type Row = { word: GridWord; index: number; number: number };
  * `current` is the page you're on.
  */
 export function CluePanel({
-  words,
+  shape,
   active,
   current,
   onPoint,
@@ -28,7 +23,8 @@ export function CluePanel({
   turn,
   className = "",
 }: {
-  words: GridWord[];
+  /** The screens it's for, whose grid it goes with. */
+  shape: Shape;
   active: number | null;
   current?: string;
   onPoint: (index: number) => void;
@@ -42,84 +38,60 @@ export function CluePanel({
 }) {
   // Whether the clue being pressed was ready when the press began.
   const wasReady = useRef(true);
+  const words = wordsOn[shape];
   const numbers = gridNumbers(words);
-  const columns = (["Across", "Down"] as const).map((direction) => ({
+  // On narrow screens the grid is turned on its side, so Down first keeps the clues in the same order.
+  const directions = shape === "narrow" ? (["Down", "Across"] as const) : (["Across", "Down"] as const);
+  const columns = directions.map((direction) => ({
     direction,
     rows: words
-      .map((word, index) => ({ word, index, number: numbers.get(`${word.row},${word.col}`)! }))
+      .map((word, index) => ({ word, index, number: numbers.get(keyOf(word))! }))
       .filter(({ word }) => word.href && word.direction === direction)
       .sort((a, b) => a.number - b.number),
   }));
-  const look = ({ word, index }: Row) => `clue-link${active === index ? " is-active" : ""}${word.href === current ? " is-current" : ""}`;
 
   return (
-    <TileFlip
-      rows={ROWS}
-      cols={COLS}
-      turn={turn}
-      className={`clue-panel ${className}`}
-    >
+    <TileFlip rows={9} cols={6} turn={turn} className={`clue-panel ${className}`}>
       <div>
         <nav className="clue-index" aria-label="Pages">
-          <Columns
-            columns={columns}
-            render={(row) => (
-              <Link
-                href={row.word.href!}
-                prefetch
-                className={look(row)}
-                aria-current={row.word.href === current ? "page" : undefined}
-                onPointerDown={() => {
-                  wasReady.current = isReady(row.index);
-                }}
-                onClick={(event) => {
-                  const ready = wasReady.current;
-                  wasReady.current = true;
-                  onPoint(row.index);
-                  if (ready && !isPlainClick(event)) return;
-                  event.preventDefault();
-                  if (ready) onGo(row.word.href!);
-                }}
-                onMouseEnter={() => onPoint(row.index)}
-                onMouseLeave={onLeave}
-                onFocus={() => onPoint(row.index)}
-                onBlur={onLeave}
-              >
-                <Clue {...row} />
-                <span className="visually-hidden"> ({row.word.answer.toLowerCase()} page)</span>
-              </Link>
-            )}
-          />
-        </nav>
-        <nav className="title-contact" aria-label="Contact">
-          {contact.map((item) => (
-            <a key={item.label} href={item.href} data-curve={item.curve} className="label">
-              {item.label}
-            </a>
+          {columns.map(({ direction, rows }) => (
+            <div key={direction}>
+              <h2 className="grid-letters clue-direction">{direction}</h2>
+              <ol>
+                {rows.map(({ word: { answer, clue, href }, index, number }) => (
+                  <li key={answer}>
+                    <Link
+                      href={href!}
+                      prefetch
+                      className={`clue-link${active === index ? " is-active" : ""}${href === current ? " is-current" : ""}`}
+                      aria-current={href === current ? "page" : undefined}
+                      onPointerDown={() => {
+                        wasReady.current = isReady(index);
+                      }}
+                      onClick={(event) => {
+                        const ready = wasReady.current;
+                        wasReady.current = true;
+                        onPoint(index);
+                        if (ready && !isPlainClick(event)) return;
+                        event.preventDefault();
+                        if (ready) onGo(href!);
+                      }}
+                      onMouseEnter={() => onPoint(index)}
+                      onMouseLeave={onLeave}
+                      onFocus={() => onPoint(index)}
+                      onBlur={onLeave}
+                    >
+                      <span className="clue-number">{number}</span> <span>{clue}</span>
+                      <span className="visually-hidden"> ({answer.toLowerCase()} page)</span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </div>
           ))}
         </nav>
+        <ContactLinks className="title-contact" />
       </div>
     </TileFlip>
   );
-}
-
-function Clue({ word, number }: Row) {
-  return (
-    <>
-      <span className="clue-number">{number}</span> <span className="clue-text">{word.clue}</span>
-    </>
-  );
-}
-
-function Columns({ columns, render }: { columns: { direction: string; rows: Row[] }[]; render: (row: Row) => ReactNode }) {
-  return columns.map(({ direction, rows }) => (
-    <div key={direction} className="clue-column">
-      <h2 className="grid-letters clue-direction">{direction}</h2>
-      <ol>
-        {rows.map((row) => (
-          <li key={row.word.answer}>{render(row)}</li>
-        ))}
-      </ol>
-    </div>
-  ));
 }

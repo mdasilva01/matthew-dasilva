@@ -1,4 +1,4 @@
-// The title page's black squares, made fresh for each layout: a crossword that
+// The title page's black squares, made fresh for each visit: a crossword that
 // never ends, repeating every 30 squares, grown around the words.
 //
 // A word's squares have to be white and the squares just before and after it
@@ -8,6 +8,7 @@
 // a real crossword" is the cost below. Runs on the server only.
 
 import { blockCells, cellsOf, type GridWord } from "./content";
+import { svgPicture } from "./svg";
 
 /** The pattern repeats every this many squares. */
 export const N = 30;
@@ -104,6 +105,5 @@ export function fieldImage(black: Uint8Array): string {
       path += `M${from} ${r}h${(c + 1.04 - from).toFixed(2)}v1.04h${(from - c - 1.04).toFixed(2)}z`;
     }
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${N} ${N}"><path fill="#1b1a1e" d="${path}"/></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  return svgPicture(N, N, `<path fill="#1b1a1e" d="${path}"/>`);
 }

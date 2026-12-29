@@ -1,10 +1,12 @@
-// Someone else's players (PlayerFrame) can't be cut into squares, so as they
+// Someone else's players (Player.tsx) can't be cut into squares, so as they
 // fade in on paper that has landed, they fade out again before it turns over,
 // just as slowly (globals.css, .paper-player).
 //
 // Only ever used in the browser.
 
-const players = () => [...document.querySelectorAll<HTMLElement>(".title-page:not(.is-ghost) .paper-player iframe")];
+import { pageNow } from "./page";
+
+const players = () => [...(pageNow()?.querySelectorAll<HTMLElement>(".paper-player iframe") ?? [])];
 
 /** Fades them out. Returns how long that takes in ms: 0 if there are none to be seen. */
 export function fadePlayers(): number {

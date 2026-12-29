@@ -1,7 +1,7 @@
 import { BoardPage } from "@/components/BoardPage";
 import { resume } from "@/lib/content";
 
-export const metadata = { title: "Resume · Matthew DaSilva" };
+export const metadata = { title: "Resume" };
 
 export default function ResumePage() {
   const content = (

@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { puzzlesCopy } from "@/lib/content";
 import { useWholeSquares } from "./useWholeSquares";
-import { wordsOf, type Crossword, type Word } from "@/lib/puzzles";
+import { puzzlesCopy } from "@/lib/content";
+import { wordsOf, type Puzzle, type Word } from "@/lib/puzzles";
 
 // Play a crossword on the page, in the site's squares.
 //   Click a square to select it (again to switch Across/Down); type; Backspace;
@@ -13,12 +13,15 @@ import { wordsOf, type Crossword, type Word } from "@/lib/puzzles";
 //   On touch screens an on-screen keyboard stands in, so the phone's own
 //   keyboard doesn't cover the grid.
 
-type Direction = "across" | "down";
+type Direction = Word["direction"];
+type Scope = "square" | "word" | "puzzle";
 type Saved = { entries: string[]; wrong: number[]; revealed: number[]; seconds: number };
+
+const crossing = (direction: Direction): Direction => (direction === "across" ? "down" : "across");
 
 const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 
-export function CrosswordPlayer({ puzzle, heading }: { puzzle: Crossword; heading: ReactNode }) {
+export function CrosswordPlayer({ puzzle, heading }: { puzzle: Puzzle; heading: ReactNode }) {
   const sheet = useWholeSquares();
   const height = puzzle.grid.length;
   const width = puzzle.grid[0].length;
@@ -87,12 +90,13 @@ export function CrosswordPlayer({ puzzle, heading }: { puzzle: Crossword; headin
     return () => clearInterval(id);
   }, [loaded, done]);
 
+  const focusGrid = () => gridRef.current?.focus({ preventScroll: true });
 
   const wordAt = (cell: number, dir: Direction) => (dir === "across" ? layout.across : layout.down)[cell];
-  const activeIndex = wordAt(cursor, direction) ?? wordAt(cursor, direction === "across" ? "down" : "across");
+  const activeIndex = wordAt(cursor, direction) ?? wordAt(cursor, crossing(direction));
   const activeWord: Word | undefined = activeIndex === undefined ? undefined : words[activeIndex];
   const activeDirection = activeWord?.direction ?? direction;
-  const crossIndex = wordAt(cursor, activeDirection === "across" ? "down" : "across");
+  const crossIndex = wordAt(cursor, crossing(activeDirection));
   const activeCells = useMemo(() => new Set(activeWord?.cells ?? []), [activeWord]);
 
   const select = useCallback((cell: number, dir: Direction) => {
@@ -167,7 +171,7 @@ export function CrosswordPlayer({ puzzle, heading }: { puzzle: Crossword; headin
   };
 
   const turn = () => {
-    const other: Direction = activeDirection === "across" ? "down" : "across";
+    const other = crossing(activeDirection);
     if (wordAt(cursor, other) !== undefined) setDirection(other);
   };
 
@@ -182,6 +186,8 @@ export function CrosswordPlayer({ puzzle, heading }: { puzzle: Crossword; headin
     else if (key === "ArrowDown") move(1, 0);
     else if (key === "Tab") step(event.shiftKey ? -1 : 1);
     else if (key === " ") turn();
+    // Tab goes from clue to clue, so this is the way out for a keyboard.
+    else if (key === "Escape") sheet.current?.querySelector<HTMLElement>(".cw-tools button:enabled")?.focus();
     else return;
     event.preventDefault();
   };
@@ -190,23 +196,23 @@ export function CrosswordPlayer({ puzzle, heading }: { puzzle: Crossword; headin
     // The first click into the grid only selects; after that, clicking the
     // selected square again turns Across/Down.
     const wasFocused = document.activeElement === gridRef.current;
-    gridRef.current?.focus({ preventScroll: true });
+    focusGrid();
     if (cell === cursor && wasFocused) turn();
-    else select(cell, wordAt(cell, direction) !== undefined ? direction : direction === "across" ? "down" : "across");
+    else select(cell, wordAt(cell, direction) !== undefined ? direction : crossing(direction));
   };
 
-  const scope = (what: "square" | "word" | "puzzle") =>
+  const scope = (what: Scope) =>
     what === "square" ? [cursor] : what === "word" ? (activeWord?.cells ?? []) : [...solution].flatMap((ch, i) => (ch === "." ? [] : [i]));
 
-  const check = (what: "square" | "word" | "puzzle") => {
+  const check = (what: Scope) => {
     const next = new Set(wrong);
     scope(what).forEach((cell) => entries[cell] !== "" && entries[cell] !== solution[cell] && next.add(cell));
     setWrong(next);
     setMenu(null);
-    gridRef.current?.focus({ preventScroll: true });
+    focusGrid();
   };
 
-  const reveal = (what: "square" | "word" | "puzzle") => {
+  const reveal = (what: Scope) => {
     const cells = scope(what).filter((cell) => entries[cell] !== solution[cell]);
     const nextEntries = [...entries];
     const nextRevealed = new Set(revealed);
@@ -220,7 +226,7 @@ export function CrosswordPlayer({ puzzle, heading }: { puzzle: Crossword; headin
     setRevealed(nextRevealed);
     setWrong(nextWrong);
     setMenu(null);
-    gridRef.current?.focus({ preventScroll: true });
+    focusGrid();
   };
 
   const restart = () => {
@@ -240,137 +246,140 @@ export function CrosswordPlayer({ puzzle, heading }: { puzzle: Crossword; headin
   return (
     <div ref={sheet} className="cw-sheet">
       <div className={`cw${done ? " is-done" : ""}`} style={{ "--w": width, "--h": height } as CSSProperties}>
-      <div className="cw-play">
-        <p className="cw-current" aria-live="polite">
-          {activeWord && (
-            <>
-              <span className="label">
-                {activeWord.number} {activeWord.direction}
-              </span>{" "}
-              {activeWord.clue}
-            </>
-          )}
-        </p>
+        <div>
+          <p className="cw-current" aria-live="polite">
+            {activeWord && (
+              <>
+                <span className="label">
+                  {activeWord.number} {activeWord.direction}
+                </span>{" "}
+                {activeWord.clue}
+                <span className="visually-hidden">
+                  {` Square ${activeWord.cells.indexOf(cursor) + 1} of ${activeWord.cells.length}, ${entries[cursor] || "blank"}.`}
+                </span>
+              </>
+            )}
+          </p>
 
-        <div
-          ref={gridRef}
-          className="cw-grid grid-letters"
-          data-pieces="placed"
-          tabIndex={0}
-          role="grid"
-          aria-label={`${puzzle.title}, ${width} by ${height}. Type to fill the selected square.`}
-          onKeyDown={onKeyDown}
-        >
-          {[...solution].map((ch, cell) => {
-            const r = Math.floor(cell / width);
-            const c = cell % width;
-            // Where it goes, said outright: the squares that turn have only some of them (tiles.ts).
-            const place = { gridRow: r + 1, gridColumn: c + 1 };
-            if (ch === ".") return <span key={cell} className="cw-cell is-black" style={place} aria-hidden="true" />;
-            const classes = [
-              "cw-cell",
-              cell === cursor && "is-cursor",
-              activeCells.has(cell) && "is-word",
-              wrong.has(cell) && "is-wrong",
-              revealed.has(cell) && "is-revealed",
-              shaded.has(cell) && "is-shaded",
-              circled.has(cell) && "is-circled",
-            ]
-              .filter(Boolean)
-              .join(" ");
-            return (
-              <span key={cell} className={classes} role="gridcell" style={{ ...place, "--d": `${(r + c) * 45}ms` } as CSSProperties} onMouseDown={(e) => e.preventDefault()} onClick={() => clickCell(cell)}>
-                {layout.numbers[cell] !== undefined && <span className="cw-number">{layout.numbers[cell]}</span>}
-                <span className="cw-letter">{entries[cell]}</span>
-              </span>
-            );
-          })}
-        </div>
+          <div
+            ref={gridRef}
+            className="cw-grid grid-letters"
+            data-pieces="placed"
+            tabIndex={0}
+            role="application"
+            aria-label={`${puzzle.title}, ${width} by ${height}. Type to fill the selected square, arrows to move, Space to turn, Tab for the next clue, Escape to leave.`}
+            onKeyDown={onKeyDown}
+          >
+            {[...solution].map((ch, cell) => {
+              const r = Math.floor(cell / width);
+              const c = cell % width;
+              // Where it goes, said outright: the squares that turn have only some of them (tiles.ts).
+              const place = { gridRow: r + 1, gridColumn: c + 1 };
+              if (ch === ".") return <span key={cell} className="cw-cell is-black" style={place} aria-hidden="true" />;
+              const classes = [
+                "cw-cell",
+                cell === cursor && "is-cursor",
+                activeCells.has(cell) && "is-word",
+                wrong.has(cell) && "is-wrong",
+                revealed.has(cell) && "is-revealed",
+                shaded.has(cell) && "is-shaded",
+                circled.has(cell) && "is-circled",
+              ]
+                .filter(Boolean)
+                .join(" ");
+              return (
+                <span key={cell} className={classes} style={{ ...place, "--d": `${(r + c) * 45}ms` } as CSSProperties} onMouseDown={(e) => e.preventDefault()} onClick={() => clickCell(cell)}>
+                  {layout.numbers[cell] !== undefined && <span className="cw-number">{layout.numbers[cell]}</span>}
+                  <span className="cw-letter">{entries[cell]}</span>
+                </span>
+              );
+            })}
+          </div>
 
-        <p className="hand cw-message">
-          {done ? (revealed.size > 0 ? puzzlesCopy.solvedWithHelp : puzzlesCopy.solved).replace("0:00", clock) : filled ? puzzlesCopy.wrong : null}
-        </p>
+          <p className="hand cw-message">
+            {done ? (revealed.size > 0 ? puzzlesCopy.solvedWithHelp : puzzlesCopy.solved).replace("0:00", clock) : filled ? puzzlesCopy.wrong : null}
+          </p>
 
-        <div className="cw-keys" aria-hidden="true">
-          {KEY_ROWS.map((row, i) => (
-            <div key={row} className="cw-key-row">
-              {i === 2 && (
-                <button type="button" className="cw-key is-wide" onClick={turn} tabIndex={-1}>
-                  ⇄
-                </button>
-              )}
-              {[...row].map((letter) => (
-                <button key={letter} type="button" className="cw-key grid-letters" onClick={() => type(letter)} tabIndex={-1}>
-                  {letter}
-                </button>
-              ))}
-              {i === 2 && (
-                <button type="button" className="cw-key is-wide" onClick={backspace} tabIndex={-1}>
-                  ⌫
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="cw-side">
-        <div className="cw-top">
-          {heading}
-        <div className="cw-bar">
-          <span className="label cw-clock" aria-label={`Time ${clock}`}>
-            {clock}
-          </span>
-          <div className="cw-tools">
-            {(["check", "reveal"] as const).map((kind) => (
-              <div key={kind} className="cw-tool">
-                <button type="button" className="label cw-button" aria-expanded={menu === kind} onClick={() => setMenu(menu === kind ? null : kind)} disabled={done}>
-                  {kind}
-                </button>
-                {menu === kind && (
-                  <div className="cw-menu card">
-                    {(["square", "word", "puzzle"] as const).map((what) => (
-                      <button key={what} type="button" className="label cw-button" onClick={() => (kind === "check" ? check(what) : reveal(what))}>
-                        {what}
-                      </button>
-                    ))}
-                  </div>
+          <div className="cw-keys" aria-hidden="true">
+            {KEY_ROWS.map((row, i) => (
+              <div key={row} className="cw-key-row">
+                {i === 2 && (
+                  <button type="button" className="cw-key is-wide" onClick={turn} tabIndex={-1}>
+                    ⇄
+                  </button>
+                )}
+                {[...row].map((letter) => (
+                  <button key={letter} type="button" className="cw-key grid-letters" onClick={() => type(letter)} tabIndex={-1}>
+                    {letter}
+                  </button>
+                ))}
+                {i === 2 && (
+                  <button type="button" className="cw-key is-wide" onClick={backspace} tabIndex={-1}>
+                    ⌫
+                  </button>
                 )}
               </div>
             ))}
-            <button type="button" className="label cw-button" onClick={restart}>
-              start over
-            </button>
           </div>
         </div>
-        </div>
-      <div className="cw-clues" data-scrolls>
-        {columns.map(({ dir, list }) => (
-          <section key={dir}>
-            <h2 className="label clue-direction">{dir}</h2>
-            <ol data-pieces="flow">
-              {list.map(({ word, index }) => {
-                const solved = word.cells.every((cell) => entries[cell] !== "");
-                return (
-                  <li key={index}>
-                    <button
-                      type="button"
-                      className={`cw-clue${index === activeIndex ? " is-active" : ""}${index === crossIndex ? " is-cross" : ""}${solved ? " is-filled" : ""}`}
-                      onClick={() => {
-                        goToWord(index);
-                        gridRef.current?.focus({ preventScroll: true });
-                      }}
-                    >
-                      <span className="clue-number">{word.number}</span> {word.clue}
+
+        <div className="cw-side">
+          <div className="cw-top">
+            {heading}
+            <div className="cw-bar">
+              <span className="label cw-clock" aria-label={`Time ${clock}`}>
+                {clock}
+              </span>
+              <div className="cw-tools">
+                {(["check", "reveal"] as const).map((kind) => (
+                  <div key={kind} className="cw-tool">
+                    <button type="button" className="label cw-button" aria-expanded={menu === kind} onClick={() => setMenu(menu === kind ? null : kind)} disabled={done}>
+                      {kind}
                     </button>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        ))}
-      </div>
-      </div>
+                    {menu === kind && (
+                      <div className="cw-menu">
+                        {(["square", "word", "puzzle"] as const).map((what) => (
+                          <button key={what} type="button" className="label cw-button" onClick={() => (kind === "check" ? check(what) : reveal(what))}>
+                            {what}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+                <button type="button" className="label cw-button" onClick={restart}>
+                  start over
+                </button>
+              </div>
+            </div>
+          </div>
+          <div className="cw-clues" data-scrolls>
+            {columns.map(({ dir, list }) => (
+              <section key={dir}>
+                <h2 className="label clue-direction">{dir}</h2>
+                <ol data-pieces="flow">
+                  {list.map(({ word, index }) => {
+                    const solved = word.cells.every((cell) => entries[cell] !== "");
+                    return (
+                      <li key={index}>
+                        <button
+                          type="button"
+                          className={`cw-clue${index === activeIndex ? " is-active" : ""}${index === crossIndex ? " is-cross" : ""}${solved ? " is-filled" : ""}`}
+                          onClick={() => {
+                            goToWord(index);
+                            focusGrid();
+                          }}
+                        >
+                          <span className="clue-number">{word.number}</span> {word.clue}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

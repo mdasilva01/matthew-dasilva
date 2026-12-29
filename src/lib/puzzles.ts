@@ -11,7 +11,7 @@ import fiction from "@/content/puzzles/fiction.json";
 import rituals from "@/content/puzzles/rituals.json";
 import thresholds from "@/content/puzzles/thresholds.json";
 
-export type Crossword = {
+export type Puzzle = {
   slug: string;
   kind: "crossword" | "mini";
   title: string;
@@ -26,18 +26,7 @@ export type Crossword = {
   clues: { across: Record<string, string>; down: Record<string, string> };
 };
 
-export type Puzzle = Crossword;
-
-export const allPuzzles: Puzzle[] = [
-  ego as Crossword,
-  thresholds as Crossword,
-  fiction as Crossword,
-  rituals as Crossword,
-  parallels as Crossword,
-  brownDining as Crossword,
-  doubleSpeak as Crossword,
-  coolDown as Crossword,
-];
+export const allPuzzles = [ego, thresholds, fiction, rituals, parallels, brownDining, doubleSpeak, coolDown] as Puzzle[];
 
 export function puzzleBySlug(slug: string): Puzzle | undefined {
   return allPuzzles.find((puzzle) => puzzle.slug === slug);
@@ -46,7 +35,7 @@ export function puzzleBySlug(slug: string): Puzzle | undefined {
 export type Word = { number: number; direction: "across" | "down"; cells: number[]; clue: string };
 
 /** The grid's numbered words, in clue order (across, then down). Cells are row * width + col. */
-export function wordsOf(puzzle: Crossword): Word[] {
+export function wordsOf(puzzle: Puzzle): Word[] {
   const height = puzzle.grid.length;
   const width = puzzle.grid[0].length;
   const open = (r: number, c: number) => r >= 0 && c >= 0 && r < height && c < width && puzzle.grid[r][c] !== ".";

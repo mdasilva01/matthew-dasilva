@@ -1,5 +1,6 @@
+import { fieldOf, pageNow } from "./page";
 import { session } from "./session";
-import { randomRolls, shapeNow } from "./turn";
+import { randomDelay, randomRoll, shapeNow } from "./turn";
 import { N } from "@/lib/field";
 
 // A panel cut into the crossword's squares, each a copy of the panel with only
@@ -11,10 +12,6 @@ import { N } from "@/lib/field";
 
 /** Rows made beyond the top and bottom of the window, in case it's scrolled meanwhile. */
 const BEYOND = 4;
-
-export const fieldOf = (page: ParentNode) => [...page.querySelectorAll<HTMLElement>(".title-field")].find((field) => field.offsetWidth);
-/** From one square to the next, in px: the field is 180 squares across (globals.css). */
-export const stepOf = (page: ParentNode) => (fieldOf(page)?.offsetWidth ?? 0) / 180;
 
 const div = (className: string) => Object.assign(document.createElement("div"), { className });
 
@@ -95,9 +92,10 @@ function contentOf(panel: HTMLElement) {
   };
 }
 
-/** `panel` (TileFlip) as squares, each with its own delay from `range` ms and its own roll. Null if it isn't on show. */
-export function cutTiles(panel: HTMLElement, way: "up" | "over", range: number): HTMLElement | null {
-  const field = [...document.querySelectorAll<HTMLElement>(".title-page:not(.is-ghost) .title-field")].find((each) => each.offsetWidth);
+/** `panel` (TileFlip) as squares, each with its own delay and roll. Null if it isn't on show. */
+export function cutTiles(panel: HTMLElement, way: "up" | "over"): HTMLElement | null {
+  const page = pageNow();
+  const field = page && fieldOf(page);
   if (!field || !panel.offsetWidth) return null;
   const [rows, cols] = panel.dataset[shapeNow()]!.split(",").map(Number);
   // The field starts on a whole repeat of the pattern (globals.css).
@@ -107,7 +105,6 @@ export function cutTiles(panel: HTMLElement, way: "up" | "over", range: number):
   const [fieldRow, fieldCol] = [Math.round((top - from.top) / step), Math.round((left - from.left) / step)];
   const black = session.kept?.[shapeNow()].black;
   const contentAt = contentOf(panel);
-  const rolls = randomRolls(rows * cols, way);
 
   const tiles = div("tiles-copies");
   tiles.style.setProperty("--tile-rows", String(rows));
@@ -118,7 +115,7 @@ export function cutTiles(panel: HTMLElement, way: "up" | "over", range: number):
     if (y + step * (1 + BEYOND) < 0 || y > window.innerHeight + step * BEYOND) continue;
     for (let c = 0; c < cols; c++) {
       const tile = div(way === "over" ? "tile is-away" : "tile");
-      tile.style.cssText = `--c:${c};--r:${r};--roll:${rolls[r * cols + c]}deg;animation-delay:${Math.random() * range}ms`;
+      tile.style.cssText = `--c:${c};--r:${r};--roll:${randomRoll(way)}deg;animation-delay:${randomDelay()}ms`;
       // Its back matches the crossword under it, so it starts, or ends, as just another square there.
       if (black?.[((fieldRow + r) % N) * N + ((fieldCol + c) % N)] === "1") tile.dataset.black = "";
       const slice = div("tile-slice");

@@ -6,7 +6,7 @@ import { puzzleBySlug } from "@/lib/puzzles";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const puzzle = puzzleBySlug((await params).slug);
-  return { title: `${puzzle?.title ?? "Puzzle"} · Matthew DaSilva` };
+  return { title: puzzle?.title ?? "Puzzle" };
 }
 
 export default async function PuzzlePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -35,7 +35,7 @@ export default async function PuzzlePage({ params }: { params: Promise<{ slug: s
           rows: 12,
           cols: 17,
           // Taller than this; these are the squares in view.
-          narrow: { rows: 25, cols: 10 },
+          narrow: { rows: 27, cols: 11 },
           content: <CrosswordPlayer puzzle={puzzle} heading={heading} />,
         },
       ]}

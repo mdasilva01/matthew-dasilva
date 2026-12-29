@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type MouseEvent } from "react";
-import type { ProjectPage } from "@/lib/content";
+import { Figure, PlayButton, pathOf, type FigureProps, type Point } from "./Figure";
 
 // Every station in November 2026, an hour at a time: a dot for how busy it was, a
 // ring for the forecast. The files in public/subway/ are packed by
@@ -49,7 +49,7 @@ const clock = (hour: number) => {
   return `${DAYS[Math.floor(hour / 24) % 7]} Nov ${Math.floor(hour / 24) + 1}, ${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
 };
 
-export function SubwayFigure({ title, note, labels, slider, isCopy = false }: ProjectPage["figure"] & { isCopy?: boolean }) {
+export function SubwayFigure({ title, note, labels, slider, isCopy = false }: FigureProps) {
   const [play, pause, missLabel, ...others] = labels;
   // The models, in the order they're packed, then "last week".
   const [forecasts, [everyone, anyone, actualLabel, forecastLabel, offLabel, line]] = [others.slice(0, -6), others.slice(-6)];
@@ -105,14 +105,13 @@ export function SubwayFigure({ title, note, labels, slider, isCopy = false }: Pr
   // Up to the station's range, or the month's busiest hour for all of them, or higher if the day goes past it.
   const usual = !data ? 1 : picked === null ? Math.max(...data.totals.slice(WEEK, WEEK + HOURS)) : data.stations[picked][4];
   const most = !data ? 1 : Math.max(usual, ...Array.from({ length: 24 }, (_, h) => Math.max(actual(day + h, picked), forecast(day + h, picked))));
-  const curve = (value: (at: number, station: number | null) => number) =>
-    Array.from({ length: 24 }, (_, h) => `${h ? "L" : "M"}${(4 + (h / 23) * 112).toFixed(1)} ${(48 - (value(day + h, picked) / most) * 42).toFixed(1)}`).join("");
+  const across = (h: number) => 4 + (h / 23) * 112;
+  const curve = (value: (at: number, station: number | null) => number) => pathOf(Array.from({ length: 24 }, (_, h): Point => [across(h), 48 - (value(day + h, picked) / most) * 42]));
   let miss = 0;
   if (data) for (let i = 0; i < STATIONS; i++) miss += Math.abs(actual(hour, i) - forecast(hour, i)) / STATIONS;
 
   return (
-    <section className="paper subway-figure">
-      <h2>{title}</h2>
+    <Figure title={title} note={note} className="subway-figure">
       <div className="subway-map" data-live="map" style={data ? undefined : { backgroundImage: "url(/subway/map.svg)" }}>
         {data && (
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true" onClick={pick}>
@@ -127,7 +126,7 @@ export function SubwayFigure({ title, note, labels, slider, isCopy = false }: Pr
             <b>{picked === null ? everyone : data.stations[picked][0]}</b>
             {picked !== null && <span className="label">{data.stations[picked][1]}</span>}
             <svg viewBox="0 0 120 52" aria-hidden="true">
-              <path d={`M${(4 + ((hour % 24) / 23) * 112).toFixed(1)} 4V50`} className="is-track" />
+              <path d={`M${across(hour % 24).toFixed(1)} 4V50`} className="is-track" />
               <path d={curve(actual)} className="is-actual" />
               <path d={curve(forecast)} className="is-ring" />
             </svg>
@@ -143,11 +142,7 @@ export function SubwayFigure({ title, note, labels, slider, isCopy = false }: Pr
         )}
       </div>
       <div className="subway-time" data-live="time">
-        <button type="button" onClick={() => setIsPlaying(!isPlaying)} aria-label={isPlaying ? pause : play} disabled={!data}>
-          <svg viewBox="0 0 10 10" aria-hidden="true">
-            <path d={isPlaying ? "M 2 2 H 4.2 V 8 H 2 Z M 5.8 2 H 8 V 8 H 5.8 Z" : "M 2.5 1.5 L 8.5 5 L 2.5 8.5 Z"} />
-          </svg>
-        </button>
+        <PlayButton icon={isPlaying ? "pause" : "play"} label={isPlaying ? pause : play} onClick={() => setIsPlaying(!isPlaying)} disabled={!data} />
         <div>
           <p>
             <b>{clock(hour)}</b>
@@ -203,7 +198,6 @@ export function SubwayFigure({ title, note, labels, slider, isCopy = false }: Pr
         </button>
       </div>
       <p>{line}</p>
-      <p className="hand">{note}</p>
-    </section>
+    </Figure>
   );
 }

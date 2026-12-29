@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { isStill } from "./turn";
 import { buildCurve, stretch, type Curve, type CurveName } from "@/lib/penCurves";
 
 /** One pass of the pen: the stretch of its curve from `tail` to `head`. */
@@ -9,7 +10,7 @@ type Trace = { curve: Curve; path: SVGPathElement; head: number; tail: number; i
 const linkOf = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>("a[data-curve]") : null);
 
 /**
- * Pointing at a contact link (CluePanel) draws its curve in red pen, out from
+ * Pointing at a contact link (links.tsx) draws its curve in red pen, out from
  * under the link: it grows while you're there, then keeps its length and
  * slides along until it's off the page. Under paper, over the crossword's white
  * squares and lost under its black ones, except LinkedIn's spiral, which goes
@@ -23,7 +24,7 @@ export function PenCurves() {
   useEffect(() => {
     const page = svg.current;
     if (!page) return;
-    const isStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = isStill();
     let traces: Trace[] = [];
     let frame = 0;
     let last = 0;
@@ -48,7 +49,7 @@ export function PenCurves() {
 
     const stop = () => {
       traces.forEach((trace) => (trace.isGrowing = false));
-      if (!isStill) return;
+      if (!still) return;
       traces.forEach((trace) => trace.path.remove());
       traces = [];
     };
@@ -68,10 +69,10 @@ export function PenCurves() {
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
       (name === "spiral" ? overBlack.current! : page).append(path);
       // With reduced motion, a stretch of it is simply there until you leave.
-      const trace = { curve, path, head: isStill ? curve.length / 3 : 0, tail: 0, isGrowing: true };
+      const trace = { curve, path, head: still ? curve.length / 3 : 0, tail: 0, isGrowing: true };
       traces.push(trace);
       draw(trace);
-      if (!frame && !isStill) {
+      if (!frame && !still) {
         last = performance.now();
         frame = requestAnimationFrame(tick);
       }

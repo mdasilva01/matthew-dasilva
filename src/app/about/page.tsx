@@ -1,7 +1,7 @@
 import { BoardPage, strip } from "@/components/BoardPage";
 import { aboutLead, bio, interests } from "@/lib/content";
 
-export const metadata = { title: "About · Matthew DaSilva" };
+export const metadata = { title: "About" };
 
 export default function AboutPage() {
   const about = (

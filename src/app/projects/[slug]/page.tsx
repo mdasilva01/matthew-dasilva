@@ -2,14 +2,16 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { BoardPage } from "@/components/BoardPage";
 import { CamFigure } from "@/components/figures/CamFigure";
+import type { FigureProps } from "@/components/figures/Figure";
 import { FoliageFigure } from "@/components/figures/FoliageFigure";
 import { SubwayFigure } from "@/components/figures/SubwayFigure";
+import { OutLink } from "@/components/links";
 import type { Block } from "@/components/PageBoard";
 import { ProjectLinks } from "@/components/ProjectLinks";
 import { everywhere, projects, type ProjectPage, type ProjectSection } from "@/lib/content";
 
 /** Each project's own figure, and how many rows each of its page's sheets takes. */
-const layouts: Record<string, { figure: (props: ProjectPage["figure"] & { isCopy?: boolean }) => ReactNode; rows: { intro: number; problem: number; result: number; figure: number; built: number; next: number } }> = {
+const layouts: Record<string, { figure: (props: FigureProps) => ReactNode; rows: { intro: number; problem: number; result: number; figure: number; built: number; next: number } }> = {
   cam: { figure: CamFigure, rows: { intro: 5, problem: 5, result: 11, figure: 9, built: 9, next: 5 } },
   foliage: { figure: FoliageFigure, rows: { intro: 5, problem: 5, result: 10, figure: 10, built: 9, next: 4 } },
   subway: { figure: SubwayFigure, rows: { intro: 6, problem: 6, result: 7, figure: 16, built: 13, next: 4 } },
@@ -19,7 +21,7 @@ const find = (slug: string) => projects.find((project) => project.slug === slug 
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const project = find((await params).slug);
-  return { title: `${project?.title ?? "Project"} · Matthew DaSilva`, ...(project && { description: project.page!.lead }) };
+  return { title: project?.title ?? "Project", ...(project && { description: project.page!.lead }) };
 }
 
 /**
@@ -74,9 +76,7 @@ function Section({ title, lines, link, isNumbered = false, isList = false }: Pro
       )}
       {link && (
         <p className="paper-links">
-          <a href={link.href} target="_blank" rel="noopener noreferrer" className="label pen-underline">
-            {link.label} ↗
-          </a>
+          <OutLink {...link} />
         </p>
       )}
     </section>

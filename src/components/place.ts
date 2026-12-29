@@ -3,11 +3,13 @@
 //
 // Only ever used in the browser.
 
+import { shownIn } from "./page";
+
 let left: number | null = null;
 
 /** How tall the page is by itself, without the room added below it. */
 function ownHeight(page: HTMLElement) {
-  const board = [...page.querySelectorAll<HTMLElement>(".page-board, .title-layout")].find((each) => each.offsetWidth);
+  const board = shownIn(page, ".page-board, .title-layout");
   if (!board) return page.offsetHeight;
   const end = board.offsetTop + board.offsetHeight + parseFloat(getComputedStyle(page).paddingBottom);
   return Math.max(end, window.innerHeight);

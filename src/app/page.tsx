@@ -1,8 +1,7 @@
 import Image from "next/image";
-import { CrosswordNoscript } from "@/components/CrosswordNoscript";
-import { PenCurves } from "@/components/PenCurves";
+import { CrosswordPage } from "@/components/CrosswordPage";
 import { TitleGrid } from "@/components/TitleGrid";
-import { now, photoAlt, summary, tagline } from "@/lib/content";
+import { name, now, photoAlt, summary, tagline } from "@/lib/content";
 
 /**
  * The title page: a page-wide crossword with the name already filled in. The
@@ -12,9 +11,8 @@ import { now, photoAlt, summary, tagline } from "@/lib/content";
  */
 export default function TitlePage() {
   return (
-    <main className="page title-page">
-      <CrosswordNoscript />
-      <PenCurves />
+    <CrosswordPage>
+      <h1 className="visually-hidden">{`${name.first} ${name.last}`}</h1>
       <TitleGrid
         photo={<Image src="/portrait.jpg" alt={photoAlt} width={600} height={750} priority sizes="240px" />}
         aside={
@@ -31,6 +29,6 @@ export default function TitlePage() {
           </div>
         }
       />
-    </main>
+    </CrosswordPage>
   );
 }

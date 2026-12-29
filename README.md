@@ -1,36 +1,24 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# matthew-dasilva
 
-## Getting Started
+My personal site: one crossword, with every page behind a clue. Built with Next.js, React and plain CSS.
 
-First, run the development server:
+- **The crossword** is new on every visit: the words stay put (`src/lib/content.ts`), and the black squares are grown around them (`src/lib/field.ts`).
+- **Pages turn over** square by square (`src/components/tiles.ts`, `src/components/ghost.ts`).
+- **The puzzles** are playable crosswords I made (`src/components/CrosswordPlayer.tsx`).
+- **The project pages** have something to play with: a subway forecast for all 426 stations, a cam you can turn, and sounds on their way from random to a word.
+
+## Running it
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Changing it
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Words:** all in `copy.html`. Change them, save, and the site changes.
+- **Links, dates and the crossword's words:** `src/lib/content.ts`.
+- **Tab icon and link preview:** `scripts/share-images.py` draws them from the site's fonts and tagline.
+- **The subway map's data:** the scripts are in `docs/subway-experiments/`.

@@ -35,6 +35,7 @@ export const photoAlt = text("Title page", "Photo description");
 export const everywhere = {
   footer: text("Everywhere", "Footer"),
   description: text("Everywhere", "Search description"),
+  skip: text("Everywhere", "Skip link"),
   backToTitle: text("Everywhere", "Back to title page"),
   backToPuzzles: text("Everywhere", "Back to puzzles"),
   backToProjects: text("Everywhere", "Back to projects"),
@@ -42,11 +43,11 @@ export const everywhere = {
 
 /**
  * The title page is one crossword: the name and every page's answer,
- * interlocking. This is Matthew's own layout (December 2026); each load moves
- * the words to another one (lib/pattern.ts). Rows and columns count from 0 at
- * the top left of a 14 x 17 grid. Words with an `href` are pages; MATTHEW and
- * DASILVA are the name. Numbers are worked out from the layout,
- * as in a real crossword (gridNumbers below).
+ * interlocking. The words are always in the same places (Matthew's pick,
+ * December 29, 2026); only the black squares around them are new on each load
+ * (lib/pattern.ts). Rows and columns count from 0 at the top left of the grid.
+ * Words with an `href` are pages; MATTHEW and DASILVA are the name. Numbers are
+ * worked out from the layout, as in a real crossword (gridNumbers below).
  */
 export type GridWord = {
   answer: string;
@@ -61,21 +62,30 @@ export type GridWord = {
 /** The word grid's size in squares: wide screens, and narrow ones (globals.css, 1000px). */
 export const SHAPES = {
   wide: { rows: 14, cols: 17 },
-  narrow: { rows: 16, cols: 10 },
+  narrow: { rows: 14, cols: 11 },
 };
 export type Shape = keyof typeof SHAPES;
 
 export const gridWords: GridWord[] = [
-  { answer: "PROJECTS", row: 0, col: 6, direction: "Down", clue: text("Clues", "PROJECTS"), href: "/projects" },
-  { answer: "RESUME", row: 1, col: 8, direction: "Down", clue: text("Clues", "RESUME"), href: "/resume" },
-  { answer: "DASILVA", row: 5, col: 4, direction: "Down" },
-  { answer: "MATTHEW", row: 6, col: 3, direction: "Across" },
-  { answer: "WRITING", row: 6, col: 9, direction: "Down", clue: text("Clues", "WRITING"), href: "/writing" },
-  { answer: "MUSIC", row: 8, col: 1, direction: "Down", clue: text("Clues", "MUSIC"), href: "/music" },
-  { answer: "PUZZLES", row: 9, col: 0, direction: "Across", clue: text("Clues", "PUZZLES"), href: "/puzzles" },
-  { answer: "TEACHING", row: 9, col: 9, direction: "Across", clue: text("Clues", "TEACHING"), href: "/teaching" },
-  { answer: "ABOUT", row: 9, col: 11, direction: "Down", clue: text("Clues", "ABOUT"), href: "/about" },
+  { answer: "PROJECTS", row: 3, col: 0, direction: "Across", clue: text("Clues", "PROJECTS"), href: "/projects" },
+  { answer: "RESUME", row: 8, col: 8, direction: "Across", clue: text("Clues", "RESUME"), href: "/resume" },
+  { answer: "DASILVA", row: 6, col: 3, direction: "Down" },
+  { answer: "MATTHEW", row: 7, col: 2, direction: "Across" },
+  { answer: "WRITING", row: 7, col: 8, direction: "Down", clue: text("Clues", "WRITING"), href: "/writing" },
+  { answer: "MUSIC", row: 8, col: 12, direction: "Down", clue: text("Clues", "MUSIC"), href: "/music" },
+  { answer: "PUZZLES", row: 3, col: 0, direction: "Down", clue: text("Clues", "PUZZLES"), href: "/puzzles" },
+  { answer: "TEACHING", row: 3, col: 6, direction: "Down", clue: text("Clues", "TEACHING"), href: "/teaching" },
+  { answer: "ABOUT", row: 5, col: 6, direction: "Across", clue: text("Clues", "ABOUT"), href: "/about" },
 ];
+
+/** Where the words are on each shape of screen. Narrow ones have the same crossword turned on its side: rows for columns, down for across. */
+export const wordsOn: Record<Shape, GridWord[]> = {
+  wide: gridWords,
+  narrow: gridWords.map((word) => ({ ...word, row: word.col, col: word.row - Math.min(...gridWords.map(({ row }) => row)), direction: word.direction === "Across" ? "Down" : "Across" })),
+};
+
+/** A square's key: "row,col". */
+export const keyOf = ({ row, col }: { row: number; col: number }) => String([row, col]);
 
 export function cellsOf(word: GridWord): [number, number][] {
   return [...word.answer].map((_, i) => (word.direction === "Across" ? [word.row, word.col + i] : [word.row + i, word.col]));
@@ -87,13 +97,13 @@ export function cellsOf(word: GridWord): [number, number][] {
  * the page's background (lib/field.ts).
  */
 export function blockCells(words: GridWord[]): [number, number][] {
-  const letters = new Set(words.flatMap(cellsOf).map(([r, c]) => `${r},${c}`));
+  const letters = new Set(words.flatMap(cellsOf).map(String));
   const blocks = new Map<string, [number, number]>();
   for (const word of words) {
     const [dr, dc] = word.direction === "Across" ? [0, 1] : [1, 0];
     for (const k of [-1, word.answer.length]) {
       const [r, c] = [word.row + dr * k, word.col + dc * k];
-      if (!letters.has(`${r},${c}`)) blocks.set(`${r},${c}`, [r, c]);
+      if (!letters.has(String([r, c]))) blocks.set(String([r, c]), [r, c]);
     }
   }
   return [...blocks.values()];
@@ -101,7 +111,7 @@ export function blockCells(words: GridWord[]): [number, number][] {
 
 /** Crossword numbering: start squares numbered in reading order. Only the pages; the name has no clues. */
 export function gridNumbers(words: GridWord[]): Map<string, number> {
-  const starts = [...new Set(words.filter((w) => w.href).map((w) => `${w.row},${w.col}`))].sort((a, b) => {
+  const starts = [...new Set(words.filter((w) => w.href).map((w) => keyOf(w)))].sort((a, b) => {
     const [ra, ca] = a.split(",").map(Number);
     const [rb, cb] = b.split(",").map(Number);
     return ra - rb || ca - cb;
@@ -113,7 +123,7 @@ export function gridNumbers(words: GridWord[]): Map<string, number> {
 export function clueIn(words: GridWord[], href: string): GridWord & { number: number } {
   const word = words.find((item) => item.href === href);
   if (!word) throw new Error(`No clue for ${href}`);
-  return { ...word, number: gridNumbers(words).get(`${word.row},${word.col}`)! };
+  return { ...word, number: gridNumbers(words).get(keyOf(word))! };
 }
 
 /** `curve`: what pointing at it draws (PenCurves). */
@@ -138,12 +148,10 @@ export type Project = {
   /** What the circle opens: the thing itself, or where the number comes from. */
   numberHref: string;
   tags: string[];
-  sketch: "cam" | "graph" | "signal" | "synth";
-  /** A real picture in place of the sketch, and the part of it to show (a CSS background-position). */
-  image?: { src: string; position: string };
-  /** Each opens in a new tab: a poster, a demo, the code. */
-  /** `isPageOnly`: left off its card. */
-  links?: { label: string; href: string; isPageOnly?: boolean }[];
+  /** A picture, and the part of it to show (a CSS background-position). */
+  image: { src: string; position: string };
+  /** Each opens in a new tab: a poster, a demo, the code. `isPageOnly`: left off its card. */
+  links: { label: string; href: string; isPageOnly?: boolean }[];
   /** Its own page, /projects/<slug>. Without one it's only a card. */
   page?: ProjectPage;
 };
@@ -181,6 +189,8 @@ const projectPage = (page: string): ProjectPage => ({
   next: section(page, "Next"),
 });
 
+const foliagePage = projectPage("Foliage page");
+
 /** The link from a card to its project's page. */
 export const projectPageLink = text("Projects", "Page link");
 
@@ -194,7 +204,6 @@ export const projects: Project[] = [
     numberNote: text("Projects", "Foliage, note"),
     numberHref: "https://github.com/mdasilva01/synth-maker/tree/main/data/flow",
     tags: ["PyTorch", "Flow matching", "Web Audio", "DSP", "React"],
-    sketch: "synth",
     // The app's oscilloscope during a Chaos roll: its real trace, cropped.
     image: { src: "/foliage/scope.svg", position: "center" },
     links: [
@@ -202,8 +211,8 @@ export const projects: Project[] = [
       { label: text("Projects", "Code link"), href: "https://github.com/mdasilva01/synth-maker" },
     ],
     page: {
-      ...projectPage("Foliage page"),
-      figure: { ...projectPage("Foliage page").figure, sounds: lines("Foliage page", "Figure, sounds") },
+      ...foliagePage,
+      figure: { ...foliagePage.figure, sounds: lines("Foliage page", "Figure, sounds") },
       picture: { src: "/foliage/app.jpg", alt: text("Foliage page", "Result, picture description") },
     },
   },
@@ -216,7 +225,6 @@ export const projects: Project[] = [
     numberNote: text("Projects", "Subway, note"),
     numberHref: "https://github.com/mdasilva01/NYC-Subway-Pedestrian-Flow/tree/small-model/small_model",
     tags: ["Graph neural nets", "Forecasting", "PyTorch"],
-    sketch: "graph",
     image: { src: "/subway/map.svg", position: "50% 55%" },
     links: [
       { label: text("Projects", "Report link"), href: "/subway-report.pdf" },
@@ -238,7 +246,6 @@ export const projects: Project[] = [
     numberNote: text("Projects", "Cam, note"),
     numberHref: "/cam",
     tags: ["Computational geometry", "Optimization", "Python", "CAD"],
-    sketch: "cam",
     // The tool's "triple loop" preset, and the STL it exports for it, rendered.
     image: { src: "/cam/cam-render.jpg", position: "center" },
     links: [
@@ -259,7 +266,6 @@ export const projects: Project[] = [
     numberNote: text("Projects", "Radar, note"),
     numberHref: "/str-poster.pdf",
     tags: ["PyTorch", "Signal processing", "Set transformers"],
-    sketch: "signal",
     // "Full Signal" from the poster: time up, frequency across; the slanted line is the target, the straight one the interference.
     image: { src: "/radar/spectrogram.jpg", position: "center" },
     links: [{ label: text("Projects", "Poster link"), href: "/str-poster.pdf" }],

@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from "react";
+import { isStill } from "./turn";
 
 /** As far as the page can be pulled, in px. */
 const LIMIT = 160;
@@ -12,7 +13,7 @@ const LIMIT = 160;
 export function useStretch(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const page = ref.current?.closest<HTMLElement>(".title-page");
-    if (!page || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!page || isStill()) return;
     let pulled = 0; // by the hand
     let shown = 0; // on screen, following it
     let held = false;

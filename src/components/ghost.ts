@@ -1,5 +1,6 @@
-import { cutTiles, fieldOf, stepOf } from "./tiles";
-import { TURN, isStill, randomRolls } from "./turn";
+import { fieldOf, pageNow, shownIn, stepOf } from "./page";
+import { cutTiles } from "./tiles";
+import { PAGE_TURN, isStill, randomDelay, randomRoll } from "./turn";
 
 // The page being left, while the next one comes in. As it's taken away, by a
 // link or by the browser's Back or Forward, its squares are cut out and laid
@@ -18,7 +19,6 @@ import { TURN, isStill, randomRolls } from "./turn";
 type Rolling = { square: HTMLElement; time: number };
 type Ghost = {
   node: HTMLElement;
-  range: number;
   caught: number;
   isGoing: boolean;
   /** Squares still on their way up, and letters of words being found. */
@@ -31,7 +31,6 @@ let ghosts: Ghost[] = [];
 
 const LEAVING = ".tiles-copies > .tile.is-away, .xw-cell.is-leaving";
 const COMING = ".tiles-copies > .tile, .xw-cell.is-arriving";
-export const pageNow = () => document.querySelector<HTMLElement>(".title-page:not(.is-ghost)");
 
 /** What turns: the tile itself, or the square in a cell. */
 const turnerOf = (square: HTMLElement) => (square.matches(".tile") ? square : square.querySelector<HTMLElement>(":scope > .square")!);
@@ -48,12 +47,12 @@ function turnOver(square: HTMLElement, ms: number) {
     square.classList.add("is-leaving");
     square.style.removeProperty("--turn-time");
   }
-  square.style.setProperty("--roll", `${randomRolls(1, "over")[0]}deg`);
+  square.style.setProperty("--roll", `${randomRoll("over")}deg`);
   delay(square, `${ms}ms`);
 }
 
-/** Cuts the page into squares as it's taken away, ready to turn over with delays from `range` ms. */
-export function catchGhost(range: number) {
+/** Cuts the page into squares as it's taken away, ready to turn over. */
+export function catchGhost() {
   // Left before its own squares had begun to turn: the page before it is still the one on show.
   if (isStill() || ghosts.some((ghost) => !ghost.isGoing)) return;
   const page = pageNow();
@@ -63,14 +62,14 @@ export function catchGhost(range: number) {
   node.style.minHeight = "";
   node.setAttribute("aria-hidden", "true");
   node.inert = true;
-  const ghost: Ghost = { node, range, caught: performance.now(), isGoing: false, rolling: [], letters: [], twins: new Map() };
+  const ghost: Ghost = { node, caught: performance.now(), isGoing: false, rolling: [], letters: [], twins: new Map() };
 
   /** A square that was coming up, and its copy, whose own animation will start over. */
   const carryOn = (square: HTMLElement, copy: HTMLElement) => {
     const roll = rollOf(turnerOf(square));
     const { delay: start = 0, endTime: end = 0 } = roll?.effect?.getComputedTiming() ?? {};
     const time = Number(roll?.currentTime ?? 0);
-    if (!roll || time >= Number(end)) turnOver(copy, Math.random() * range);
+    if (!roll || time >= Number(end)) turnOver(copy, randomDelay());
     else if (time > start) ghost.rolling.push({ square: copy, time });
     else {
       copy.remove();
@@ -96,7 +95,7 @@ export function catchGhost(range: number) {
   for (const [cell, copy] of cells) {
     if (!cell.offsetWidth) continue;
     if (cell.matches(".is-arriving")) carryOn(cell, copy);
-    else if (cell.matches(".is-still")) turnOver(copy, Math.random() * range);
+    else if (cell.matches(".is-still")) turnOver(copy, randomDelay());
   }
   for (const [panel, copy] of panels) {
     // The clues stay put.
@@ -106,25 +105,25 @@ export function catchGhost(range: number) {
     }
     const tiles = panel.querySelectorAll<HTMLElement>(":scope > .tiles-copies > .tile");
     const copies = copy.querySelectorAll<HTMLElement>(":scope > .tiles-copies > .tile");
-    const cut = panel.matches(".is-done") && cutTiles(panel, "over", range);
+    const cut = panel.matches(".is-done") && cutTiles(panel, "over");
     copy.querySelectorAll(":scope > .tiles-real, :scope > .tiles-copy").forEach((each) => each.remove());
     if (cut) copy.append(cut);
     else tiles.forEach((tile, i) => carryOn(tile, copies[i]));
   }
 
   const other = fieldOf(page)!.closest(".is-wide, .only-wide") ? ".only-narrow, .is-narrow" : ".only-wide, .is-wide";
-  node.querySelectorAll(`:is(${other}):not(.tile *), .title-field, .page-blur, .pen-curves, iframe, noscript, script`).forEach((each) => each.remove());
+  node.querySelectorAll(`:is(${other}):not(.tile *), .title-field, .pen-curves, iframe, noscript, script`).forEach((each) => each.remove());
   node.querySelectorAll("[id]").forEach((each) => each.removeAttribute("id"));
   ghosts.push(ghost);
 }
 
-/** Lays it over the page that's just come, still flat. Returns how long its squares' delays range, or null if there's none. */
-export function layGhost(): number | null {
+/** Lays it over the page that's just come, still flat. Is there one? */
+export function layGhost(): boolean {
   const page = pageNow();
   // One that was never laid was left for somewhere without a crossword.
   ghosts = ghosts.filter(({ node, caught }) => node.isConnected || performance.now() - caught < 1000);
   const ghost = ghosts.find(({ isGoing }) => !isGoing);
-  if (!ghost || !page) return null;
+  if (!ghost || !page) return false;
   if (!ghost.node.isConnected) {
     ghost.node.style.height = `${page.offsetHeight}px`;
     document.body.append(ghost.node);
@@ -140,11 +139,11 @@ export function layGhost(): number | null {
       if (roll) roll.currentTime = time;
     }
   }
-  return ghost.range;
+  return true;
 }
 
-/** Turns its squares over, as the new page's start to turn up with delays from `range` ms. */
-export function turnGhost(range: number) {
+/** Turns its squares over, as the new page's start to turn up. */
+export function turnGhost() {
   const page = pageNow();
   const ghost = ghosts.find(({ isGoing }) => !isGoing);
   if (!page || !ghosts.length) return;
@@ -163,7 +162,7 @@ export function turnGhost(range: number) {
 
   // Read everything, then write.
   const coming = new Map(seen(page, COMING).map((square) => [keyOf(cornerOf(square)), square]));
-  const panel = [...page.querySelectorAll<HTMLElement>(".clue-panel")].find((each) => each.offsetWidth)?.getBoundingClientRect();
+  const panel = shownIn(page, ".clue-panel")?.getBoundingClientRect();
   const isCovering = (square: HTMLElement) => {
     const [left, top] = cornerOf(square);
     const isOverPanel = panel && left + 5 > panel.left && left + step - 5 < panel.right && top + 5 > panel.top && top + step - 5 < panel.bottom;
@@ -192,7 +191,7 @@ export function turnGhost(range: number) {
       // Another copy, so that its animation is a new one.
       const next = square.cloneNode(true) as HTMLElement;
       next.querySelectorAll<HTMLElement>(".square-flip").forEach((letter) => (letter.style.animation = "none"));
-      turnOver(next, Math.max(0, Math.random() * range - (performance.now() - start)));
+      turnOver(next, Math.max(0, randomDelay() - (performance.now() - start)));
       if (isBackless) next.dataset.backless = "";
       square.replaceWith(next);
     };
@@ -202,11 +201,8 @@ export function turnGhost(range: number) {
   }
   ghost.isGoing = true;
   ghost.node.classList.add("is-going");
-  setTimeout(
-    () => {
-      ghost.node.remove();
-      ghosts = ghosts.filter((each) => each !== ghost);
-    },
-    Math.max(range, ghost.rolling.length ? TURN : 0) + TURN + 20,
-  );
+  setTimeout(() => {
+    ghost.node.remove();
+    ghosts = ghosts.filter((each) => each !== ghost);
+  }, PAGE_TURN);
 }

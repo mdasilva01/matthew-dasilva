@@ -13,15 +13,16 @@
   --ink-soft: #5d5a62;
   --ink-faint: #9a96a0;
   --pen: #c8352b;
-  --pencil: #3f6ea0;
+  /* Under a word, a clue or a button you point at. */
+  --highlight: #fff6c9;
 
   /* One graph-paper square, in px; the crossword squares are two. */
   --sq: 24px;
 
-  /* One square turning up or over: TURN in components/useTurning.ts. */
-  --turn-time: 1000ms;
-  /* One letter rolling in: ROLL, in the same place. */
-  --roll-time: 720ms;
+  /* One square turning up or over: TURN in components/turn.ts. */
+  --turn-time: 500ms;
+  /* One letter rolling in: ROLL in components/useTurning.ts. */
+  --roll-time: 360ms;
 }
 
 html {
@@ -30,6 +31,7 @@ html {
 }
 
 body {
+  position: relative;
   font-family: var(--font-body), Georgia, serif;
   font-size: 1.0625rem;
   line-height: 1.6;
@@ -80,33 +82,14 @@ a {
   line-height: 1.2;
 }
 
-/* --- Page frame ------------------------------------------------------- */
-
-.page {
-  width: min(1040px, 100% - 32px);
-  margin: 0 auto;
-  padding: calc(var(--sq) * 2) 0 calc(var(--sq) * 3);
-  flex: 1;
-}
-
 /* --- Crossword squares ------------------------------------------------- */
-
-.squares {
-  display: inline-flex;
-}
 
 .square {
   position: relative;
   display: block;
-  flex: none;
-  width: calc(var(--size, 48px));
-  height: calc(var(--size, 48px));
-  margin-left: -2px;
+  width: var(--size);
+  height: var(--size);
   perspective: 400px;
-}
-
-.square:first-child {
-  margin-left: 0;
 }
 
 .square-face {
@@ -116,7 +99,7 @@ a {
   place-items: center;
   border: 2px solid var(--ink);
   background: var(--paper-raised);
-  font-size: calc(var(--size, 48px) * 0.56);
+  font-size: calc(var(--size) * 0.56);
   line-height: 1;
   backface-visibility: hidden;
 }
@@ -127,7 +110,7 @@ a {
   left: 4px;
   font-family: var(--font-mono), monospace;
   font-weight: 500;
-  font-size: calc(var(--size, 48px) * 0.22);
+  font-size: calc(var(--size) * 0.22);
   text-transform: none;
   color: var(--ink);
 }
@@ -168,14 +151,6 @@ a {
   stroke: var(--pen);
   stroke-width: 2.2;
   stroke-linecap: round;
-  /* Just there, for now. To have the pen draw it again: stroke-dasharray: 1;
-     stroke-dashoffset: 1; animation: pen-draw 900ms ease-out var(--delay, 300ms) forwards; */
-}
-
-@keyframes pen-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
 }
 
 .pen-underline {
@@ -186,11 +161,6 @@ a {
 }
 
 /* --- Paper --------------------------------------------------------------- */
-
-.card {
-  border: 1.5px solid var(--ink);
-  background: var(--paper-raised);
-}
 
 .tag {
   font-family: var(--font-mono), monospace;
@@ -262,12 +232,6 @@ a {
   animation-direction: normal;
 }
 
-/* Already drawn, so the pen doesn't start over. */
-.tile.is-away .pen-circle path {
-  animation: none;
-  stroke-dashoffset: 0;
-}
-
 /* Lies flat, tips forward and goes right over until it lies flat on its back,
    which looks like the square of the crossword it's on: nothing appears,
    disappears or fades. Slow to lift and to settle, like something turned by
@@ -283,9 +247,9 @@ a {
 }
 
 /* A square is solid: its back is a blank square, or a black one where the
-   crossword under it is black (TileFlip, matchBacks). The back faces
-   the other way, and each side is only drawn while it faces you. No shading as
-   it tilts: that looks like fading. */
+   crossword under it is black (tiles.ts). The back faces the
+   other way, and each side is only drawn while it faces you. No shading as it
+   tilts: that looks like fading. */
 .tile,
 .xw-cell.is-arriving .square,
 .xw-cell.is-leaving .square {
@@ -381,13 +345,7 @@ a {
     animation: none !important;
   }
 
-  .pen-circle path {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-
-  .tiles.is-done .paper-player iframe.is-loaded,
-  .page-blur {
+  .tiles.is-done .paper-player iframe.is-loaded {
     transition: none;
   }
 
@@ -413,6 +371,7 @@ a {
   --line: 2px;
   --step: calc(var(--cell) - var(--line));
   --field-line: var(--ink);
+  flex: 1;
   width: 100%;
   /* Crossword to every edge of the window, the grid in the middle of it (to
      the nearest square). */
@@ -473,8 +432,8 @@ html:has(.title-page) {
   width: calc(var(--step) * 17 + 2px);
 }
 
-/* The background: lines, then the black squares (lib/field.ts). Starts whole periods (of 30 squares) up and left of the grid, so
-   the pattern lines up with it; .title-page clips the rest. */
+/* The background: lines, then the black squares (lib/field.ts). Starts whole
+   periods (of 30 squares) up and left of the grid, so the pattern lines up with it; .title-page clips the rest. */
 .title-field {
   position: absolute;
   z-index: -1;
@@ -492,10 +451,15 @@ html:has(.title-page) {
 }
 
 /* Paper laid over the grid, cut along its lines. */
-.title-page .clue-index,
+.clue-index,
 .title-contact,
 .xw-photo img,
-.xw-aside {
+.xw-aside,
+.page-back .hand,
+.paper,
+.paper-strip,
+.cw-sheet,
+.skip-link {
   background: var(--paper);
   border: 2px solid var(--ink);
 }
@@ -508,34 +472,74 @@ html:has(.title-page) {
   width: calc(var(--step) * 6 + 2px);
 }
 
-.title-page .clue-index {
+.clue-index {
   height: calc(var(--step) * 8 + 2px);
-  margin: 0;
   padding: calc(var(--step) * 0.3) calc(var(--step) * 0.35);
-  grid-template-columns: 1fr;
+  display: grid;
   align-content: start;
   gap: calc(var(--step) * 0.4);
+  /* All the type on the grid scales with the squares, so it fits its paper the
+     same way on every screen. */
   font-size: calc(var(--cell) * 0.325);
 }
 
-/* All the type on the grid scales with the squares, so it fits its paper the
-   same way on every screen. */
-.title-page .clue-index .clue-direction {
-  font-size: 0.95em;
-  margin-bottom: 0.3em;
-}
-
-.title-page .clue-index li + li {
+.clue-index li + li {
   margin-top: 0.25em;
 }
 
-.title-page .clue-link {
-  padding: 0.2em 0.4em;
-  margin: 0 -0.4em;
+/* Over a list of clues, here and beside a puzzle. */
+.clue-direction {
+  color: var(--ink);
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 4px;
+  margin-bottom: 10px;
 }
 
-.title-contact .label {
-  font-size: max(10px, calc(var(--cell) * 0.215));
+.clue-number {
+  font-family: var(--font-mono), monospace;
+  font-weight: 500;
+  font-size: 0.85rem;
+  margin-right: 4px;
+}
+
+/* Set like a printed puzzle: heavy headings, bold numbers hanging in their
+   own column, clues close together. */
+.clue-index .clue-direction {
+  font-size: 0.95em;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  margin-bottom: 0.3em;
+}
+
+.clue-index .clue-number {
+  font-family: var(--font-grid), "Helvetica Neue", Arial, sans-serif;
+  font-weight: 800;
+  font-size: 0.95em;
+  text-align: right;
+  margin-right: 0;
+}
+
+/* Only as wide as its text, so the hover starts on the clue itself. */
+.clue-link {
+  display: inline-grid;
+  grid-template-columns: 1.1em auto;
+  column-gap: 8px;
+  padding: 0.2em 0.4em;
+  margin: 0 -0.4em;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.clue-link:is(.is-current, .is-active, :focus-visible) {
+  background: var(--highlight);
+}
+
+.clue-link:is(.is-active, :focus-visible) {
+  text-decoration: underline;
+  text-decoration-color: var(--pen);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 
 /* One more row of the clues' paper. */
@@ -549,11 +553,15 @@ html:has(.title-page) {
 }
 
 .title-contact .label {
+  font-size: max(10px, calc(var(--cell) * 0.215));
+}
+
+:is(.title-contact, .site-footer-links, .paper-links) a {
   color: var(--ink);
   text-decoration: none;
 }
 
-.title-contact a:hover {
+:is(.title-contact, .site-footer-links, .paper-links) a:hover {
   color: var(--pen);
 }
 
@@ -575,10 +583,6 @@ html:has(.title-page) {
   top: calc(var(--r) * var(--step));
 }
 
-.xw-cell .square {
-  margin-left: 0;
-}
-
 /* Empty until the word is found, by pointing at its clue (TitleGrid). */
 .xw-cell:not(.is-open) .square-flip {
   animation: none;
@@ -592,15 +596,14 @@ html:has(.title-page) {
 }
 
 .xw-cell.is-active .square-face {
-  background: #fff6c9;
+  background: var(--highlight);
 }
 
 .xw-cell .square-number {
   font-size: max(7px, calc(var(--size) * 0.22));
 }
 
-/* The top right corner, from column 11, which every layout leaves free
-   (scripts/layouts.mjs): the photo on rows 0-3, four squares by four, and the
+/* The top right corner, from column 11, which the words leave free: the photo on rows 0-3, four squares by four, and the
    card on rows 4-7. */
 .xw-corner {
   position: absolute;
@@ -662,78 +665,6 @@ html:has(.title-page) {
   margin-top: 2px;
 }
 
-.clue-index {
-  margin-top: calc(var(--sq) * 2);
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: var(--sq) calc(var(--sq) * 3);
-}
-
-.clue-direction {
-  color: var(--ink);
-  border-bottom: 2px solid var(--ink);
-  padding-bottom: 4px;
-  margin-bottom: 10px;
-}
-
-.clue-index li + li {
-  margin-top: 1px;
-}
-
-/* Set like a printed puzzle: heavy headings, bold numbers hanging in their
-   own column, clues close together. */
-.clue-index .clue-direction {
-  font-size: 1.05rem;
-  letter-spacing: 0.04em;
-  line-height: 1.2;
-  margin-bottom: 6px;
-}
-
-.clue-index .clue-link {
-  display: inline-grid;
-  grid-template-columns: 1.1em auto;
-  column-gap: 8px;
-  line-height: 1.3;
-}
-
-.clue-index .clue-number {
-  font-family: var(--font-grid), "Helvetica Neue", Arial, sans-serif;
-  font-weight: 800;
-  font-size: 0.95em;
-  text-align: right;
-  margin-right: 0;
-}
-
-/* Only as wide as its text, so the hover starts on the clue itself. */
-.clue-link {
-  display: inline-block;
-  padding: 4px 8px;
-  margin: 0 -8px;
-  text-decoration: none;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.clue-number {
-  font-family: var(--font-mono), monospace;
-  font-weight: 500;
-  font-size: 0.85rem;
-  margin-right: 4px;
-}
-
-.clue-link.is-active,
-.clue-link:focus-visible {
-  background: #fff6c9;
-}
-
-a.clue-link.is-active,
-a.clue-link:focus-visible {
-  text-decoration: underline;
-  text-decoration-color: var(--pen);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -743,8 +674,24 @@ a.clue-link:focus-visible {
   white-space: nowrap;
 }
 
-/* Narrow screens: a ten-column grid, so ten squares fill the width. The words,
-   the photo and card side by side below them (row 17), then the clues (row 22):
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 100;
+  padding: 10px 14px;
+}
+
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+}
+
+.page-content:focus {
+  outline: none;
+}
+
+/* Narrow screens: an eleven-column grid, so eleven squares fill the width. The words,
+   the photo and card side by side below them (row 15), then the clues (row 20):
    the same numbers of squares as on wide ones. */
 .title-layout.is-narrow {
   display: none;
@@ -752,7 +699,7 @@ a.clue-link:focus-visible {
 
 @media (max-width: 1000px) {
   .title-page {
-    --cell: round(down, min(56px, calc(100vw / 10.3)), 1px);
+    --cell: round(down, min(56px, calc(100vw / 11.3)), 1px);
     /* Room under the clues for what the contact links draw. */
     padding: var(--step) 0 calc(var(--step) * 3);
   }
@@ -763,8 +710,8 @@ a.clue-link:focus-visible {
 
   .title-layout.is-narrow {
     display: block;
-    width: calc(var(--step) * 10 + 2px);
-    height: calc(var(--step) * 31 + 2px);
+    width: calc(var(--step) * 11 + 2px);
+    height: calc(var(--step) * 29 + 2px);
   }
 
   .title-board {
@@ -774,7 +721,7 @@ a.clue-link:focus-visible {
 
   .xw-corner {
     left: 0;
-    top: calc(var(--step) * 17);
+    top: calc(var(--step) * 15);
     width: 100%;
     display: flex;
   }
@@ -784,9 +731,13 @@ a.clue-link:focus-visible {
     margin: 0 -2px 0 0;
   }
 
+  .xw-card {
+    width: calc(var(--step) * 7 + 2px);
+  }
+
   .clue-panel {
     left: calc(var(--step) * 2);
-    top: calc(var(--step) * 22);
+    top: calc(var(--step) * 20);
   }
 
   .title-summary {
@@ -813,26 +764,6 @@ a.clue-link:focus-visible {
   position: absolute;
   left: calc(var(--step) * 7);
   top: 0;
-}
-
-/* On a puzzle's page the crossword goes slowly out of focus. It's far bigger than the
-   window, so it's blurred through a pane the window's size, over it and under
-   everything else. */
-.page-blur {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  -webkit-backdrop-filter: blur(0);
-  backdrop-filter: blur(0);
-  transition:
-    -webkit-backdrop-filter var(--blur-time, 3500ms) ease-in-out,
-    backdrop-filter var(--blur-time, 3500ms) ease-in-out;
-}
-
-.page-blur.is-on {
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
 }
 
 .page-content {
@@ -870,8 +801,6 @@ a.clue-link:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--paper);
-  border: 2px solid var(--ink);
   font-size: calc(var(--cell) * 0.38);
   line-height: 1;
   text-decoration: none;
@@ -879,7 +808,7 @@ a.clue-link:focus-visible {
 
 .page-back a:hover,
 .page-back a:focus-visible {
-  background: #fff6c9;
+  background: var(--highlight);
 }
 
 /* Sheets of paper in the crossword's own rows and columns (PageBoard works out
@@ -905,10 +834,8 @@ a.clue-link:focus-visible {
 .is-tall .page-block {
   width: 100%;
   height: auto;
-}
-
-.clue-link.is-current {
-  background: #fff6c9;
+  /* The 2px it's over by, as in a grid. */
+  margin-bottom: -2px;
 }
 
 @media (max-width: 1000px) {
@@ -920,11 +847,11 @@ a.clue-link:focus-visible {
     display: block;
   }
 
-  /* The title page's squares, ten across, so the crossword stays put. A sheet of
-     paper is ten of them wide, not eight, and what's on it is laid out as if
+  /* The title page's squares, eleven across, so the crossword stays put. A sheet
+     of paper is eleven of them wide, not eight, and what's on it is laid out as if
      it were eight bigger ones, or it would be too small to read. */
   .title-page.is-inner {
-    --sheet-step: calc(var(--step) * 10 / 8);
+    --sheet-step: calc(var(--step) * 11 / 8);
     --sheet-cell: min(56px, calc(var(--sheet-step) + var(--line)));
   }
 
@@ -935,7 +862,7 @@ a.clue-link:focus-visible {
   }
 
   .page-board {
-    width: calc(var(--step) * 10 + 2px);
+    width: calc(var(--step) * 11 + 2px);
   }
 
   .page-back .hand {
@@ -970,7 +897,7 @@ a.clue-link:focus-visible {
   }
 
   .page-blocks {
-    grid-template-columns: repeat(10, var(--step));
+    grid-template-columns: repeat(11, var(--step));
   }
 
   .page-block {
@@ -997,8 +924,6 @@ a.clue-link:focus-visible {
   flex-direction: column;
   gap: calc(var(--cell) * 0.13);
   padding: calc(var(--cell) * 0.28);
-  background: var(--paper);
-  border: 2px solid var(--ink);
   font-size: calc(var(--cell) * 0.32);
   line-height: 1.4;
 }
@@ -1027,6 +952,15 @@ a.clue-link:focus-visible {
   text-transform: uppercase;
 }
 
+/* The name of a project or a puzzle, on its own page. */
+:is(.project-intro, .puzzle-heading) h1 {
+  font-family: var(--font-grid), sans-serif;
+  font-weight: 900;
+  font-size: calc(var(--cell) * 0.5);
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
 .paper-lead {
   font-size: 1.3em;
   font-weight: 500;
@@ -1038,8 +972,6 @@ a.clue-link:focus-visible {
   display: flex;
   align-items: center;
   padding: 0 calc(var(--cell) * 0.28);
-  background: var(--paper);
-  border: 2px solid var(--ink);
   font-size: calc(var(--cell) * 0.36);
   line-height: 1;
 }
@@ -1048,12 +980,6 @@ a.clue-link:focus-visible {
   /* So the pen's line is under the letters, not through them. */
   display: inline-block;
   padding-bottom: 0.4em;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.paper-links a:hover {
-  color: var(--pen);
 }
 
 /* Spotify's, SoundCloud's and Instagram's players, filling what's left of the sheet. */
@@ -1122,55 +1048,31 @@ a.clue-link:focus-visible {
   gap: 6px;
 }
 
-.sketch {
-  flex: none;
-  width: 100%;
-  height: calc(var(--step) * 4);
-  border-bottom: 1px dashed var(--ink-faint);
-  padding-bottom: calc(var(--cell) * 0.15);
+/* A project's links, side by side. */
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  min-height: 1.5em;
 }
 
 .card-image {
+  flex: none;
+  width: 100%;
+  height: calc(var(--step) * 4);
   border: 1px solid var(--ink);
   background-size: cover;
-}
-
-.sketch path,
-.sketch rect,
-.sketch circle {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.sketch path.sketch-red {
-  stroke: var(--pen);
-}
-
-.sketch .sketch-fill {
-  fill: var(--paper);
 }
 
 .project-card h2 a {
   text-decoration: none;
 }
 
-.project-card h2 a:hover,
-.project-card h2 a:focus-visible {
+.project-card h2 a:is(:hover, :focus-visible) {
   color: var(--pen);
 }
 
 /* --- A project's page (projects/[slug]) ------------------------------------ */
-
-.project-intro h1 {
-  font-family: var(--font-grid), sans-serif;
-  font-weight: 900;
-  font-size: calc(var(--cell) * 0.5);
-  line-height: 1.1;
-  text-transform: uppercase;
-}
 
 .project-intro .paper-lead {
   font-size: 1.15em;
@@ -1217,10 +1119,46 @@ a.clue-link:focus-visible {
   border: 1.5px solid var(--ink);
 }
 
-.cam-figure svg {
+/* A project's figure (components/figures): a drawing, and what works it. */
+.figure > svg {
   flex: 1;
   min-height: 0;
   width: 100%;
+}
+
+.figure input {
+  width: 100%;
+  accent-color: var(--pen);
+}
+
+.figure .hand {
+  text-align: center;
+}
+
+.play-button {
+  height: var(--cell);
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  background: var(--paper-raised);
+  cursor: pointer;
+}
+
+.play-button:is(:focus-visible, .is-shown) {
+  background: var(--highlight);
+}
+
+.play-button svg {
+  width: 36%;
+}
+
+.figure .play-button path {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.figure .play-button.is-shown path {
+  fill: var(--pen);
 }
 
 .cam-figure svg :is(path, circle) {
@@ -1255,13 +1193,7 @@ a.clue-link:focus-visible {
 }
 
 .cam-figure input {
-  width: 100%;
-  accent-color: var(--pen);
   cursor: grab;
-}
-
-.cam-figure .hand {
-  text-align: center;
 }
 
 .subway-map {
@@ -1354,29 +1286,6 @@ a.clue-link:focus-visible {
   gap: 8px;
 }
 
-.subway-time input {
-  width: 100%;
-  accent-color: var(--pen);
-}
-
-.subway-time button {
-  height: var(--cell);
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--ink);
-  background: var(--paper-raised);
-  cursor: pointer;
-}
-
-.subway-time button svg {
-  width: 36%;
-}
-
-.subway-time button path {
-  fill: var(--ink);
-  stroke: none;
-}
-
 .subway-options {
   display: flex;
 }
@@ -1418,18 +1327,8 @@ a.clue-link:focus-visible {
 }
 
 .subway-options [aria-pressed="true"],
-:is(.subway-options, .subway-time) button:focus-visible {
-  background: #fff6c9;
-}
-
-.subway-figure .hand {
-  text-align: center;
-}
-
-.foliage-figure > svg {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
+.subway-options button:focus-visible {
+  background: var(--highlight);
 }
 
 .foliage-figure > svg path {
@@ -1458,34 +1357,12 @@ a.clue-link:focus-visible {
   margin-left: 8px;
 }
 
-.foliage-grid button {
-  height: var(--cell);
+.foliage-grid .play-button {
   margin: 0 0 -2px -2px;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--ink);
-  background: var(--paper-raised);
-  cursor: pointer;
 }
 
-.foliage-grid button:is(:hover, :focus-visible, .is-shown) {
-  background: #fff6c9;
-}
-
-.foliage-grid button svg {
-  width: 36%;
-}
-
-.foliage-grid button path {
-  fill: var(--ink);
-}
-
-.foliage-grid button.is-shown path {
-  fill: var(--pen);
-}
-
-.foliage-figure .hand {
-  text-align: center;
+.foliage-grid .play-button:hover {
+  background: var(--highlight);
 }
 
 /* A puzzle to open: its grid in little (lib/puzzlePicture.ts), and its name. */
@@ -1498,7 +1375,7 @@ a.clue-link:focus-visible {
 
 .puzzle-tile:hover,
 .puzzle-tile:focus-visible {
-  background: #fff6c9;
+  background: var(--highlight);
 }
 
 .puzzle-tile .label {
@@ -1515,11 +1392,6 @@ a.clue-link:focus-visible {
 /* --- A puzzle's page -------------------------------------------------- */
 
 .puzzle-heading h1 {
-  font-family: var(--font-grid), sans-serif;
-  font-weight: 900;
-  font-size: calc(var(--cell) * 0.5);
-  line-height: 1.1;
-  text-transform: uppercase;
   margin: 2px 0;
 }
 
@@ -1537,7 +1409,7 @@ a.clue-link:focus-visible {
 }
 
 .cw-button:hover:not(:disabled) {
-  background: #fff6c9;
+  background: var(--highlight);
 }
 
 .cw-button:disabled {
@@ -1545,23 +1417,11 @@ a.clue-link:focus-visible {
   cursor: default;
 }
 
-.cw-button.is-primary {
-  background: var(--ink);
-  color: var(--paper-raised);
-}
-
-.cw-button.is-primary:hover:not(:disabled) {
-  background: var(--pen);
-  border-color: var(--pen);
-}
-
 /* The player: one sheet of paper, 17 squares by 12. The grid is always nine
    squares by nine of the page's, however many it has itself, with its clues
    beside it. */
 .cw-sheet {
   min-height: calc(var(--step) * 12 + 2px);
-  background: var(--paper);
-  border: 2px solid var(--ink);
 }
 
 .cw {
@@ -1616,6 +1476,8 @@ a.clue-link:focus-visible {
   flex-direction: column;
   padding: 4px;
   gap: 4px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper-raised);
   box-shadow: 3px 3px 0 var(--ink);
 }
 
@@ -1629,7 +1491,7 @@ a.clue-link:focus-visible {
   overflow-y: auto;
   margin-bottom: calc(var(--step) * 0.2);
   font-size: calc(var(--cell) * 0.31);
-  background: #fff6c9;
+  background: var(--highlight);
   border: 1.5px solid var(--ink);
   padding: 0.35em 0.6em;
   line-height: 1.3;
@@ -1688,7 +1550,7 @@ a.clue-link:focus-visible {
 }
 
 .cw-cell.is-cursor {
-  background: #fff6c9;
+  background: var(--highlight);
   box-shadow: inset 0 0 0 2px var(--pen);
 }
 
@@ -1755,7 +1617,7 @@ a.clue-link:focus-visible {
   }
   50% {
     transform: rotateX(90deg);
-    background: #fff6c9;
+    background: var(--highlight);
   }
   100% {
     transform: rotateX(0);
@@ -1802,7 +1664,7 @@ a.clue-link:focus-visible {
 }
 
 .cw-clue.is-active {
-  background: #fff6c9;
+  background: var(--highlight);
   border-left-color: var(--pen);
   color: var(--ink);
 }
@@ -1838,7 +1700,7 @@ a.clue-link:focus-visible {
 }
 
 .cw-key:active {
-  background: #fff6c9;
+  background: var(--highlight);
 }
 
 @media (pointer: coarse) {
@@ -1920,30 +1782,8 @@ a.clue-link:focus-visible {
   gap: 18px;
 }
 
-.site-footer-links a {
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.site-footer-links a:hover {
-  color: var(--pen);
-}
-
 @media (max-width: 640px) {
   :root {
     --sq: 20px;
   }
-
-}
-
-/* A project card's links, side by side. */
-.project-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 22px;
-  min-height: 1.5em;
-}
-
-body {
-  position: relative;
 }
