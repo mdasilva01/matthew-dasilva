@@ -18,10 +18,10 @@ import type { Pattern } from "@/lib/pattern";
 // came in on, so you can run along PUZZLES through MUSIC's U.
 //
 // The page behind it is one endless crossword (`pattern`, lib/pattern.ts), grown
-// around these words, new each time the site is loaded. The words' squares wait, white and empty. The photo, the
+// around these words, one of 33 picked each time the site is loaded. The words' squares wait, white and empty. The photo, the
 // card and the clues turn up block by block on load, then the name rolls in.
 // Pointing at a clue turns over its word, which stays turned over; on a touch
-// screen the first tap on a clue does that and the second opens the page.
+// screen a tap on a clue does that, then opens the page.
 // Coming back later, every word is filled in and all of it turns up together.
 //
 // Everything is a fixed number of squares, whatever the screen: the photo 3 x 3,

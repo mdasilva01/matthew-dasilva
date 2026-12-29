@@ -1,13 +1,14 @@
-// The title page's black squares, made fresh for each visit: a crossword that
-// never ends, repeating every 30 squares, grown around the words.
+// The title page's black squares: a crossword that never ends, repeating every
+// 30 squares, grown around the words. They're grown ahead of time and saved
+// (scripts/make-patterns.mjs); each visit gets one of them (pattern.ts).
 //
 // A word's squares have to be white and the squares just before and after it
 // black. Every other square starts at random and is then flipped many times
 // over, keeping a flip if it makes the page more like a real crossword, and
 // now and then (less and less often) if it doesn't: simulated annealing. "Like
-// a real crossword" is the cost below. Runs on the server only.
+// a real crossword" is the cost below.
 
-import { blockCells, cellsOf, type GridWord } from "./content";
+import { SHAPES, blockCells, cellsOf, gridWords, wordsOn, type GridWord, type Shape } from "./content";
 import { svgPicture } from "./svg";
 
 /** The pattern repeats every this many squares. */
@@ -40,7 +41,7 @@ function lineCost(black: Uint8Array, start: number, stride: number): number {
 }
 
 /** The background for these words, with the `white` squares kept white too: 1 where a square is black, row by row. Row 0, column 0 is the grid's top left. */
-export function makeField(words: GridWord[], grid: { rows: number; cols: number }, white: [number, number][] = [], random: () => number = Math.random): Uint8Array {
+function makeField(words: GridWord[], grid: { rows: number; cols: number }, white: [number, number][], random: () => number = Math.random): Uint8Array {
   const black = new Uint8Array(SQUARES);
   const fixed = new Uint8Array(SQUARES);
   for (let i = 0; i < SQUARES; i++) black[i] = random() < BLACK ? 1 : 0;
@@ -90,6 +91,26 @@ export function makeField(words: GridWord[], grid: { rows: number; cols: number 
   }
   return black;
 }
+
+/**
+ * The squares the other pages' titles roll onto (PageBoard; .page-content and
+ * .page-word in globals.css): always white, so a word never lands on black.
+ */
+const TITLE_ROW: Record<Shape, number> = { wide: 1, narrow: 2 };
+const LONGEST = Math.max(...gridWords.filter((word) => word.href).map((word) => word.answer.length));
+const titleCells = (shape: Shape) => Array.from({ length: LONGEST }, (_, col): [number, number] => [TITLE_ROW[shape], col]);
+
+export const growPattern = (shape: Shape) => makeField(wordsOn[shape], SHAPES[shape], titleCells(shape));
+
+/** Does it go with the words where they are now? */
+export function fitsWords(black: Uint8Array, shape: Shape): boolean {
+  const words = wordsOn[shape];
+  return [...words.flatMap(cellsOf), ...titleCells(shape)].every(([r, c]) => !black[at(r, c)]) && blockCells(words).every(([r, c]) => black[at(r, c)]);
+}
+
+/** A pattern as it's saved, four squares to a letter, and back. */
+export const pack = (black: Uint8Array) => black.join("").replace(/.{4}/g, (four) => parseInt(four, 2).toString(16));
+export const unpack = (saved: string) => Uint8Array.from([...saved].flatMap((letter) => [...parseInt(letter, 16).toString(2).padStart(4, "0")].map(Number)));
 
 /**
  * The black squares as a repeating CSS background, one unit per square. Each

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 /** SoundCloud's as a plain list of the tracks, tinted in the site's red pen. */
-const SOUNDCLOUD = { color: "#c8352b", auto_play: "false", hide_related: "true", show_comments: "false", show_user: "true", show_reposts: "false", visual: "false" };
+const SOUNDCLOUD = { color: "#1f3aa8", auto_play: "false", hide_related: "true", show_comments: "false", show_user: "true", show_reposts: "false", visual: "false" };
 
 /** Each site's own player for a link to it: a playlist, a profile or track, a post. */
 const kinds = {

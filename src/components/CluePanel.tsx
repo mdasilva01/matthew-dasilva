@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { ContactLinks } from "./links";
 import { TileFlip } from "./TileFlip";
-import { isPlainClick, type Turn } from "./useTurning";
+import { isPlainClick, wordTime, type Turn } from "./useTurning";
 import { gridNumbers, keyOf, wordsOn, type Shape } from "@/lib/content";
 
 /**
@@ -31,13 +31,16 @@ export function CluePanel({
   onLeave: () => void;
   /** Follow a clue to its page. */
   onGo: (href: string) => void;
-  /** Can this clue be followed yet? If not, the first tap only points at it. */
+  /** Is its word there to be read? If not, a tap turns the word over first, then follows the clue. */
   isReady?: (index: number) => boolean;
   turn: Turn;
   className?: string;
 }) {
   // Whether the clue being pressed was ready when the press began.
   const wasReady = useRef(true);
+  /** Waiting to go, while the word turns over. */
+  const goTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(goTimer.current), []);
   const words = wordsOn[shape];
   const numbers = gridNumbers(words);
   // On narrow screens the grid is turned on its side, so Down first keeps the clues in the same order.
@@ -72,9 +75,11 @@ export function CluePanel({
                         const ready = wasReady.current;
                         wasReady.current = true;
                         onPoint(index);
-                        if (ready && !isPlainClick(event)) return;
+                        if (!isPlainClick(event)) return;
                         event.preventDefault();
+                        clearTimeout(goTimer.current);
                         if (ready) onGo(href!);
+                        else goTimer.current = setTimeout(() => onGo(href!), wordTime(answer.length));
                       }}
                       onMouseEnter={() => onPoint(index)}
                       onMouseLeave={onLeave}

@@ -28,6 +28,9 @@ const ROLL = 360;
 /** From one letter of the name, or of a word being found, to the next, in ms. */
 export const LETTER = 65;
 
+/** How long a word being found takes to turn over, in ms. */
+export const wordTime = (letters: number) => letters * LETTER + ROLL;
+
 /** The name's letters come up with one clean roll, like a found word's. */
 export const NAME_ROLL = { "--roll": "180deg", "--turn-time": `${ROLL}ms` } as CSSProperties;
 

@@ -40,7 +40,7 @@ const ACROSS = SHAPES.narrow.cols;
  * --sheet-step). A strip stays one square high, and two half sheets have the
  * odd square between them.
  */
-const onNarrow = ({ rows, cols = 8, narrow }: Block) => narrow ?? { rows: rows === 1 ? 1 : Math.ceil((rows * ACROSS) / 8), cols: Math.floor((cols * ACROSS) / 8) };
+const onNarrow = ({ rows, cols = 8, narrow }: Block) => narrow ?? { rows: rows === 1 ? 1 : Math.ceil((rows * ACROSS) / 8), cols: Math.min(ACROSS, Math.floor((cols * ACROSS) / 8)) };
 
 /** Blocks one under another a square apart, side by side while they're joined and fit in `width`, `gap` squares apart: each one's [row, col]. */
 function stack(blocks: { key: string; rows: number; cols?: number; isJoined?: boolean }[], width: number, gap = 0): Map<string, [number, number]> {
@@ -72,8 +72,8 @@ export function PageBoard({
   blocks,
   back = { href: "/", label: everywhere.backToTitle },
 }: {
-  /** The page, or for a page under it (a puzzle), the one it belongs to. */
-  href: string;
+  /** The page, or for a page under it (a puzzle), the one it belongs to. None for a page that isn't there (not-found.tsx). */
+  href?: string;
   blocks: Block[];
   back?: { href: string; label: string };
 }) {
@@ -85,7 +85,7 @@ export function PageBoard({
   useStretch(page);
 
   const index = gridWords.findIndex((word) => word.href === href);
-  const { answer } = gridWords[index];
+  const answer = gridWords[index]?.answer ?? "";
   const { turn, go } = useTurning({ wait: 100 });
 
   const places = useMemo(() => {
@@ -99,12 +99,12 @@ export function PageBoard({
     keepPatterns(shown);
     session.panelUp = true;
     // You're on its page, so its word is found.
-    keepFound(new Set([...session.found, index]));
+    if (index >= 0) keepFound(new Set([...session.found, index]));
   }, [shown, index]);
 
   const panel = { active, current: href, onPoint: setActive, onLeave: () => setActive(null), onGo: (to: string) => (to !== href || isUnder) && go(to), turn: panelUp ? "still" : turn };
 
-  const heading = (
+  const heading = href && (
     <span className="xw grid-letters" style={{ "--rows": 1, "--cols": answer.length } as CSSProperties}>
       {[...answer].map((letter, i) => (
         <span key={i} className="xw-cell is-open" style={{ "--r": 0, "--c": i } as CSSProperties}>
@@ -149,7 +149,7 @@ export function PageBoard({
 
       <div id="content" className="page-content" tabIndex={-1}>
         <header className={`page-head${isUnder ? " is-under" : ""}`}>
-          {/* A project's or a puzzle's page has its own name as its heading, on its paper. */}
+          {/* A project's or a puzzle's page has its own name as its heading, on its paper; so does a missing one. */}
           {!isUnder && (
             <h1 aria-label={answer} style={{ "--cols": answer.length } as CSSProperties}>
               <TileFlip rows={1} cols={answer.length} turn={turn} className="page-word">

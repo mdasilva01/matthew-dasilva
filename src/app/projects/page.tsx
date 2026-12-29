@@ -19,7 +19,13 @@ export default function ProjectsPage() {
 function ProjectCard({ project }: { project: Project }) {
   return (
     <article className="paper project-card">
-      <div className="card-image" aria-hidden="true" style={{ backgroundImage: `url(${project.image.src})`, backgroundPosition: project.image.position }} />
+      <div className="card-image" aria-hidden="true" style={{ backgroundImage: `url(${project.image.src})`, backgroundPosition: project.image.position }}>
+        {project.image.labels?.map((label) => (
+          <span key={label} className="label">
+            {label}
+          </span>
+        ))}
+      </div>
       <p className="label">{project.year}</p>
       <h2>{project.page ? <Link href={`/projects/${project.slug}`} prefetch>{project.title}</Link> : project.title}</h2>
       <p>{project.hook}</p>

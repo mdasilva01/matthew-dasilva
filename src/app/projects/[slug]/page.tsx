@@ -14,7 +14,7 @@ import { everywhere, projects, type ProjectPage, type ProjectSection } from "@/l
 const layouts: Record<string, { figure: (props: FigureProps) => ReactNode; rows: { intro: number; problem: number; result: number; figure: number; built: number; next: number; storm?: number } }> = {
   cam: { figure: CamFigure, rows: { intro: 5, problem: 5, result: 11, figure: 9, built: 9, next: 5 } },
   foliage: { figure: FoliageFigure, rows: { intro: 5, problem: 5, result: 10, figure: 10, built: 9, next: 4 } },
-  subway: { figure: SubwayFigure, rows: { intro: 6, problem: 6, result: 7, figure: 16, built: 13, next: 4, storm: 7 } },
+  subway: { figure: SubwayFigure, rows: { intro: 6, problem: 6, result: 8, figure: 16, built: 13, next: 4, storm: 7 } },
 };
 
 const find = (slug: string) => projects.find((project) => project.slug === slug && project.page);

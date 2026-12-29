@@ -39,6 +39,7 @@ export const everywhere = {
   backToTitle: text("Everywhere", "Back to title page"),
   backToPuzzles: text("Everywhere", "Back to puzzles"),
   backToProjects: text("Everywhere", "Back to projects"),
+  missing: { title: text("Everywhere", "Missing page, title"), note: text("Everywhere", "Missing page, note") },
 };
 
 /**
@@ -149,7 +150,8 @@ export type Project = {
   numberHref: string;
   tags: string[];
   /** A picture, and the part of it to show (a CSS background-position). */
-  image: { src: string; position: string };
+  /** `labels`: words over a picture in three parts, the left half and then the right one's top and bottom. */
+  image: { src: string; position: string; labels?: string[] };
   /** Each opens in a new tab: a poster, a demo, the code. `isPageOnly`: left off its card. */
   links: { label: string; href: string; isPageOnly?: boolean }[];
   /** Its own page, /projects/<slug>. Without one it's only a card. */
@@ -269,8 +271,9 @@ export const projects: Project[] = [
     numberNote: text("Projects", "Radar, note"),
     numberHref: "/str-poster.pdf",
     tags: ["PyTorch", "Signal processing", "Set transformers"],
-    // "Full Signal" from the poster: time up, frequency across; the slanted line is the target, the straight one the interference.
-    image: { src: "/radar/spectrogram.jpg", position: "center" },
+    // From the poster, time up and frequency across: "Full Signal" on the left, then what the model split it into,
+    // cluster 1 (interference, the straight line) over cluster 11 (target, the slanted one).
+    image: { src: "/radar/clusters.jpg", position: "center", labels: lines("Projects", "Radar, picture labels") },
     links: [{ label: text("Projects", "Poster link"), href: "/str-poster.pdf" }],
   },
 ];

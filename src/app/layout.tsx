@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Footer } from "@/components/Footer";
 import { PatternsProvider } from "@/components/PatternsProvider";
 import { everywhere } from "@/lib/content";
-import { newPatterns } from "@/lib/pattern";
+import { pickPatterns } from "@/lib/pattern";
 import "./globals.css";
 
 // Crossword squares: heavy, upright capitals like a printed puzzle's fill.
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-/** Made on the server for each visit: this, and the crossword with it, stays from page to page. */
+/** Made on the server for each visit: this, and the crossword picked for it, stays from page to page. */
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   await connection();
   return (
@@ -36,7 +36,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <script dangerouslySetInnerHTML={{ __html: 'addEventListener("popstate",function(e){window.onEarlyPop&&window.onEarlyPop(e)},true)' }} />
       </head>
       <body className="flex min-h-screen flex-col">
-        <PatternsProvider patterns={newPatterns()}>{children}</PatternsProvider>
+        <PatternsProvider patterns={pickPatterns()}>{children}</PatternsProvider>
         <Footer />
       </body>
     </html>
