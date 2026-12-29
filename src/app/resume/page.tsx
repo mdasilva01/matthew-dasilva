@@ -7,13 +7,15 @@ export default function ResumePage() {
   const content = (
     <div className="paper">
       {resume.intro && <p>{resume.intro}</p>}
-      <p className="paper-links">
-        <a href={resume.pdf} className="label pen-underline">
-          Download the PDF ↓
-        </a>
-      </p>
+      {resume.pdf !== "#" && (
+        <p className="paper-links">
+          <a href={resume.pdf} className="label pen-underline">
+            Download the PDF ↓
+          </a>
+        </p>
+      )}
       {resume.placeholder && <p className="hand">{resume.placeholder}</p>}
     </div>
   );
-  return <BoardPage href="/resume" blocks={[{ key: "resume", side: "left", rows: 4, content }]} />;
+  return <BoardPage href="/resume" blocks={[{ key: "resume", side: "left", rows: 2, content }]} />;
 }

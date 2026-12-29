@@ -10,7 +10,7 @@ Reviewed December 5, 2026, after the puzzles went in. Matthew is working on Foli
 
 **Blocking: before anyone sees the site**
 1. **Deploy.** There's no public URL yet. Vercel, like Foliage; about 15 minutes once 2 and 3 are done.
-2. **The bio shows a TODO on the About page:** "(TODO: how to describe this publicly.)" after the KL Convergence line. Needs one sentence from Matthew (`bio` in `src/lib/content.ts`).
+2. ~~The bio shows a TODO on the About page~~: gone (December 29, 2026). The Resume page says "Coming soon" and hides its download link until there's a PDF (`resume.pdf` in `src/lib/content.ts`).
 3. ~~Foliage has nothing to click~~: live at https://www.synthetic-foliage.com/ and linked ("Try it") from its card and its page (December 28, 2026). Its Music entry is off that page (December 29, 2026).
 
 **Thin: works, but undersells**
@@ -23,7 +23,7 @@ Reviewed December 5, 2026, after the puzzles went in. Matthew is working on Foli
 8. **Sharing details:** a link-preview (Open Graph) image for LinkedIn and iMessage, a favicon of our own (it's still Next's default), a real README for the GitHub repo.
 9. **Before launch:** fast first load, keyboard navigation, screen-reader labels, a phone pass.
 
-**Suggested order:** KL wording (a minute for Matthew), then project pages for cam and Foliage, then deploy once Foliage is live.
+**Suggested order:** the resume, then deploy.
 
 **Still good ideas, later:**
 - **One through-line,** in the tagline and About: e.g. "I build ML for messy, human signals: radar, language, sound."
