@@ -28,8 +28,8 @@ const ROLL = 360;
 /** From one letter of the name, or of a word being found, to the next, in ms. */
 export const LETTER = 65;
 
-/** The name's letters, and a found word's, come up with one clean roll, from the blank back to the letter. */
-export const WORD_ROLL = { "--roll": "-180deg", "--turn-time": `${ROLL}ms` } as CSSProperties;
+/** The name's letters come up with one clean roll, like a found word's. */
+export const NAME_ROLL = { "--roll": "180deg", "--turn-time": `${ROLL}ms` } as CSSProperties;
 
 declare global {
   interface Window {

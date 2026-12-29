@@ -7,8 +7,8 @@ import { TileFlip } from "./TileFlip";
 import { keepFound, keepPatterns, session } from "./session";
 import { useStretch } from "./useStretch";
 import { usePatterns } from "./PatternsProvider";
-import { randomDelay, randomRoll } from "./turn";
-import { LETTER, WORD_ROLL, useTurning, type Turn } from "./useTurning";
+import { randomDelay, randomRoll, randomWay } from "./turn";
+import { LETTER, NAME_ROLL, useTurning, type Turn } from "./useTurning";
 import { SHAPES, cellsOf, gridNumbers, gridWords, keyOf, name, wordsOn, type Shape } from "@/lib/content";
 import type { Pattern } from "@/lib/pattern";
 
@@ -24,8 +24,8 @@ import type { Pattern } from "@/lib/pattern";
 // screen the first tap on a clue does that and the second opens the page.
 // Coming back later, every word is filled in and all of it turns up together.
 //
-// Everything is a fixed number of squares, whatever the screen: the photo 4 x 4,
-// the card 6 x 4 (7 x 4 on narrow ones), the clues 6 x 9. Wide screens have the
+// Everything is a fixed number of squares, whatever the screen: the photo 3 x 3,
+// the card 6 x 4 (8 x 3 on narrow ones), the clues 6 x 9. Wide screens have the
 // clues on the left and the photo and card in the grid's top right corner, which
 // the words leave free. Narrow ones have the grid turned on its side, so its
 // squares can be bigger, then the photo and card, then the clues. Both are on the page and globals.css shows
@@ -121,19 +121,19 @@ function Board({
     return [...map.values()];
   }, [words]);
 
-  // Each square's own delay and roll, with the page's. The name and a word being found have a clean roll of their own.
-  const [draws] = useState(() => cells.map(() => ({ delay: randomDelay(), roll: randomRoll("up") })));
+  // How each square turns with the page. The name and a word being found have a clean roll of their own, along the word.
+  const [draws] = useState(() => cells.map(() => ({ delay: randomDelay(), roll: { "--roll": `${randomRoll("up")}deg`, ...randomWay() } as CSSProperties })));
   // The name's squares in the order they're read, first name then last.
   const nameOrder = useMemo(() => [...new Set([name.first, name.last].flatMap((part) => cellsOf(words.find((word) => word.answer === part)!)).map(String))], [words]);
 
   const activeWord = active === null ? null : words[active];
   const activeCells = useMemo(() => new Set(activeWord ? cellsOf(activeWord).map(String) : []), [activeWord]);
 
-  /** When a square turns over: its place in the first word found through it. */
-  const delayOf = (cell: Cell) => {
+  /** How a square turns over with the first word found through it: when, by its place in the word, and which way. */
+  const flipOf = (cell: Cell) => {
     const first = [...open].find((index) => cell.words.includes(index));
-    if (first === undefined) return 0;
-    return cellsOf(words[first]).map(String).indexOf(keyOf(cell)) * LETTER;
+    if (first === undefined) return {};
+    return { delay: cellsOf(words[first]).map(String).indexOf(keyOf(cell)) * LETTER, isSideways: words[first].direction === "Across" };
   };
 
   const enterCell = (cell: Cell) => {
@@ -161,12 +161,14 @@ function Board({
             const phase = letter >= 0 ? last : returning ? turn : "still";
             const isArriving = phase === "arriving";
             const delay = letter < 0 ? draws[i].delay : letter * LETTER;
-            const roll = isArriving && letter < 0 ? ({ "--roll": `${draws[i].roll}deg` } as CSSProperties) : isArriving || isOpen ? WORD_ROLL : undefined;
+            const roll = letter < 0 ? draws[i].roll : NAME_ROLL;
+            const isSideways = letter >= 0 && words.some((word) => word.answer === (letter < name.first.length ? name.first : name.last) && word.direction === "Across");
             return (
               <span
                 key={key}
                 className={`xw-cell is-${phase}${isOpen ? " is-open" : ""}${activeCells.has(key) ? " is-active" : ""}`}
-                style={{ "--r": cell.row, "--c": cell.col, "--turn": isArriving ? `${delay}ms` : undefined, ...roll } as CSSProperties}
+                style={{ "--r": cell.row, "--c": cell.col, "--turn": isArriving ? `${delay}ms` : undefined, ...(isArriving ? roll : undefined) } as CSSProperties}
+                data-sideways={(isArriving && isSideways) || undefined}
                 onMouseEnter={() => enterCell(cell)}
                 onMouseLeave={(event) => {
                   // Off the squares (onto blank paper, the corner, anywhere): let go.
@@ -178,16 +180,16 @@ function Board({
                   if (activeWord?.href) go(activeWord.href);
                 }}
               >
-                <Square letter={cell.letter} number={cell.number} delay={delayOf(cell)} flip={!cell.words.some((i) => openAtFirst.has(i) || !words[i].href)} />
+                <Square letter={cell.letter} number={cell.number} {...flipOf(cell)} flip={!cell.words.some((i) => openAtFirst.has(i) || !words[i].href)} />
               </span>
             );
           })}
         </div>
         <div className="xw-corner">
-          <TileFlip rows={4} cols={4} turn={turn} className="xw-photo">
+          <TileFlip rows={3} cols={3} turn={turn} className="xw-photo">
             {photo}
           </TileFlip>
-          <TileFlip rows={4} cols={shape === "narrow" ? 7 : 6} turn={turn} className="xw-card">
+          <TileFlip rows={shape === "narrow" ? 3 : 4} cols={shape === "narrow" ? 8 : 6} turn={turn} className="xw-card">
             {aside}
           </TileFlip>
         </div>

@@ -3,17 +3,17 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { Figure, PlayButton, pathOf, type FigureProps, type Point } from "./Figure";
 
-// Every station in November 2026, an hour at a time: a dot for how busy it was, a
+// Every station in February 2026, an hour at a time: a dot for how busy it was, a
 // ring for the forecast. The files in public/subway/ are packed by
 // docs/subway-experiments/pack_map.py: riders at each station, for the hours from
-// a week before November to its end, then each model's forecasts for November.
+// a week before February to its end, then each model's forecasts for February.
 // Dots and rings are shares of the station's range in 2023; the numbers are riders.
 const STATIONS = 426;
 const WEEK = 168;
-const HOURS = 720;
+const HOURS = 28 * 24;
 const [WIDTH, HEIGHT] = [340, 450];
-/** Monday November 16th at 8 am, the hour drawn in map.svg. */
-const START = 15 * 24 + 8;
+/** Thursday February 5th at 8 am, the hour drawn in map.svg. */
+const START = 4 * 24 + 8;
 
 type Station = [name: string, lines: string, x: number, y: number, range: number];
 type Data = {
@@ -25,7 +25,7 @@ type Data = {
   totals: number[];
 };
 
-/** Unzips november.bin: 16-bit numbers, all their low bytes and then all their high ones. */
+/** Unzips february.bin: 16-bit numbers, all their low bytes and then all their high ones. */
 async function unpack(response: Response): Promise<Pick<Data, "riders" | "totals">> {
   const bytes = new Uint8Array(await new Response(response.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
   const count = bytes.length / 2;
@@ -42,11 +42,11 @@ async function unpack(response: Response): Promise<Pick<Data, "riders" | "totals
 
 const written = (riders: number) => riders.toLocaleString("en");
 
-/** From November 1st 2026, a Sunday. */
+/** From February 1st 2026, a Sunday. */
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const clock = (hour: number) => {
   const h = hour % 24;
-  return `${DAYS[Math.floor(hour / 24) % 7]} Nov ${Math.floor(hour / 24) + 1}, ${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
+  return `${DAYS[Math.floor(hour / 24) % 7]} Feb ${Math.floor(hour / 24) + 1}, ${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
 };
 
 export function SubwayFigure({ title, note, labels, slider, isCopy = false }: FigureProps) {
@@ -62,7 +62,7 @@ export function SubwayFigure({ title, note, labels, slider, isCopy = false }: Fi
   useEffect(() => {
     if (isCopy) return;
     let isGone = false;
-    Promise.all([fetch("/subway/stations.json").then((r) => r.json()), fetch("/subway/november.bin").then(unpack)]).then(
+    Promise.all([fetch("/subway/stations.json").then((r) => r.json()), fetch("/subway/february.bin").then(unpack)]).then(
       ([map, counts]) => !isGone && setData({ ...map, ...counts }),
       () => {},
     );

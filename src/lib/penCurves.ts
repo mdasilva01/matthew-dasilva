@@ -3,7 +3,7 @@
  * for what each link is: Email writes cursive loops, GitHub's line crosses
  * itself and comes back like a branch, LinkedIn's spreads out from one point.
  *
- * Each starts under its link and is measured by p, the true distance along it
+ * Each starts at the foot of a letter in its link and is measured by p, the true distance along it
  * in px, so the pen moves at one speed however the curve bends. Every curve
  * takes CROSSING_SECONDS to leave the page.
  */
@@ -23,38 +23,45 @@ export type Curve = {
 const CROSSING_SECONDS = 10;
 
 /**
- * The curve from `start`, which is its highest point (the spiral's middle), so
- * the rest shows below the paper it comes out from. `unit` is half a crossword
- * square, `width` the page's, and `height` the window's.
+ * The curve from `start`, a letter's foot, setting off the way that leg points.
+ * `unit` is half a crossword square, `width` the page's, and `height` the window's.
  */
 export function buildCurve(name: CurveName, start: Point, { unit, width, height }: { unit: number; width: number; height: number }): Curve {
   const [x0, y0] = start;
+  // The first stroke goes on down below the clues, so the rest clears the links.
+  const sink = (t: number) => 2.4 * unit * (1 - Math.exp(-t));
   switch (name) {
-    // A looped (prolate) cycloid, rolling right.
+    // A looped (prolate) cycloid, rolling right, picked up partway down a loop.
     case "loops": {
       const roll = 0.55 * unit; // px right per radian
       const radius = 1.2 * unit;
-      return tabulate((t) => [x0 + roll * t - radius * Math.sin(t), y0 + radius * (1 - Math.cos(t))], 0, 0.02, ([x]) => x - 2 * radius <= width);
+      const from = 1.8;
+      const x = (t: number) => roll * t - radius * Math.sin(t);
+      const y = (t: number) => -radius * Math.cos(t) + sink(t - from);
+      return tabulate((t) => [x0 + x(t) - x(from), y0 + y(t) - y(from)], from, 0.02, ([px]) => px - 2 * radius <= width);
     }
     // The cam's figure-eight (a 1:2 Lissajous curve), drifting right as it
-    // traces, so sideways eights chain across the page.
+    // traces, so sideways eights chain across the page. From its left end, heading down.
     case "eight": {
       const wide = 4 * unit; // half the width of an eight
       const tall = 1.8 * unit; // half its height
       const drift = 0.95 * unit; // px right per radian
-      const top = Math.PI / 4; // where it's highest
+      const from = -Math.asin(drift / wide);
       const x = (t: number) => drift * t - wide * Math.cos(t);
-      return tabulate((t) => [x0 + x(t) - x(top), y0 + tall * (1 - Math.sin(2 * t))], top, 0.01, ([px]) => px - 2 * wide <= width);
+      const y = (t: number) => tall * Math.sin(2 * t) + sink(t - from);
+      return tabulate((t) => [x0 + x(t) - x(from), y0 + y(t) - y(from)], from, 0.01, ([px]) => px - 2 * wide <= width);
     }
     // A logarithmic spiral, widening by e^0.25 a radian until it's off screen.
+    // It sets off down and to the right, the way the K's leg was going.
     case "spiral": {
+      const from = -0.45;
       const far = Math.hypot(Math.max(x0, width - x0), height);
       return tabulate(
         (angle) => {
-          const r = 5 * Math.exp(0.25 * angle);
-          return [x0 + r * Math.cos(angle), y0 + r * Math.sin(angle)];
+          const r = 5 * Math.exp(0.25 * (angle - from));
+          return [x0 + r * Math.cos(angle) - 5 * Math.cos(from), y0 + r * Math.sin(angle) - 5 * Math.sin(from)];
         },
-        0,
+        from,
         0.004,
         ([x, y]) => Math.hypot(x - x0, y - y0) <= far
       );

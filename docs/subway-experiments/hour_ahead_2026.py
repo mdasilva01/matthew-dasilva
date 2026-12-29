@@ -1,7 +1,7 @@
 """
 The smaller next-hour model's forecasts for 2026, with games and the graph network, and its score on the year.
 This is the version tested on 2026, before the clock changes and big days: run it on commit aae6905 of that
-repo. The site's map now comes from november_2026.py.
+repo. The site's map now comes from month_2026.py.
 
     python hour_ahead_2026.py <NYC-Subway-Pedestrian-Flow folder> <output .npy>
 

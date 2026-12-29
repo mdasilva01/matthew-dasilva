@@ -9,17 +9,37 @@ type Trace = { curve: Curve; path: SVGPathElement; head: number; tail: number; i
 
 const linkOf = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>("a[data-curve]") : null);
 
+/** The letter each curve comes out of, and which of its feet. */
+const FOOT: Record<CurveName, { letter: string; side: "left" | "right" }> = {
+  loops: { letter: "A", side: "right" }, // Email
+  eight: { letter: "H", side: "left" }, // GitHub
+  spiral: { letter: "K", side: "right" }, // LinkedIn
+};
+
+/** Where that is on the link, if it has the letter. */
+function footOf(link: HTMLElement, { letter, side }: { letter: string; side: "left" | "right" }): [number, number] | undefined {
+  const text = document.createTreeWalker(link, NodeFilter.SHOW_TEXT).nextNode();
+  const i = text?.textContent?.toUpperCase().indexOf(letter) ?? -1;
+  const pen = document.createElement("canvas").getContext("2d");
+  if (!text || i < 0 || !pen) return;
+  const range = document.createRange();
+  range.setStart(text, i);
+  range.setEnd(text, i + 1);
+  const { left, top } = range.getBoundingClientRect();
+  const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(link);
+  pen.font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`;
+  const { actualBoundingBoxLeft, actualBoundingBoxRight, fontBoundingBoxAscent } = pen.measureText(letter);
+  return [side === "left" ? left - actualBoundingBoxLeft : left + actualBoundingBoxRight, top + fontBoundingBoxAscent];
+}
+
 /**
  * Pointing at a contact link (links.tsx) draws its curve in red pen, out from
- * under the link: it grows while you're there, then keeps its length and
- * slides along until it's off the page. Under paper, over the crossword's white
- * squares and lost under its black ones, except LinkedIn's spiral, which goes
- * over both (globals.css, .pen-curves).
+ * the foot of one of its letters: it grows while you're there, then keeps its
+ * length and slides along until it's off the page. Over everything on it.
  * Not on touch screens, where a tap just opens the link.
  */
 export function PenCurves() {
   const svg = useRef<SVGSVGElement>(null);
-  const overBlack = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
     const page = svg.current;
@@ -60,14 +80,15 @@ export function PenCurves() {
       const { left, width } = link.getBoundingClientRect();
       const origin = page.getBoundingClientRect();
       const name = link.dataset.curve as CurveName;
-      const curve = buildCurve(name, [left + width / 2 - origin.left, row.bottom - origin.top], {
+      const [x, y] = footOf(link, FOOT[name]) ?? [left + width / 2, row.bottom];
+      const curve = buildCurve(name, [x - origin.left, y - origin.top], {
         // The row is six squares wide.
         unit: row.width / 12,
         width: document.documentElement.clientWidth,
         height: window.innerHeight,
       });
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      (name === "spiral" ? overBlack.current! : page).append(path);
+      page.append(path);
       // With reduced motion, a stretch of it is simply there until you leave.
       const trace = { curve, path, head: still ? curve.length / 3 : 0, tail: 0, isGrowing: true };
       traces.push(trace);
@@ -108,10 +129,5 @@ export function PenCurves() {
     };
   }, []);
 
-  return (
-    <>
-      <svg ref={svg} className="pen-curves" aria-hidden="true" />
-      <svg ref={overBlack} className="pen-curves is-over-black" aria-hidden="true" />
-    </>
-  );
+  return <svg ref={svg} className="pen-curves" aria-hidden="true" />;
 }

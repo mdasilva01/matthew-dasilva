@@ -1,6 +1,6 @@
 import { fieldOf, pageNow, shownIn, stepOf } from "./page";
 import { cutTiles } from "./tiles";
-import { PAGE_TURN, isStill, randomDelay, randomRoll } from "./turn";
+import { PAGE_TURN, isStill, randomDelay, randomRoll, randomWay, setWay } from "./turn";
 
 // The page being left, while the next one comes in. As it's taken away, by a
 // link or by the browser's Back or Forward, its squares are cut out and laid
@@ -38,6 +38,9 @@ const rollOf = (square: Element) => square.getAnimations().find((each) => each i
 
 const delay = (square: HTMLElement, ms: string) => square.style.setProperty(square.matches(".tile") ? "animation-delay" : "--turn", ms);
 
+/** The way a letter turns; paper has none of its own. */
+const wayOf = ({ style }: HTMLElement) => (style.getPropertyValue("--x") ? { "--x": style.getPropertyValue("--x"), "--y": style.getPropertyValue("--y") } : undefined);
+
 /** Makes a square one that turns over, `ms` from when it does. */
 function turnOver(square: HTMLElement, ms: number) {
   delete square.dataset.backless;
@@ -48,6 +51,7 @@ function turnOver(square: HTMLElement, ms: number) {
     square.style.removeProperty("--turn-time");
   }
   square.style.setProperty("--roll", `${randomRoll("over")}deg`);
+  if (square.matches(".xw-cell.is-open")) setWay(square, randomWay());
   delay(square, `${ms}ms`);
 }
 
@@ -88,7 +92,6 @@ export function catchGhost() {
   for (const [letter, copy] of letters) {
     const roll = letter.offsetWidth ? rollOf(letter) : undefined;
     if (!roll) continue;
-    copy.style.setProperty("--roll", "-180deg");
     ghost.letters.push({ square: copy, time: Number(roll.currentTime ?? 0) });
     if (roll.playState === "running") copy.closest<HTMLElement>(".xw-cell")!.dataset.rolling = "";
   }
@@ -180,6 +183,9 @@ export function turnGhost() {
       delay(square, twin.style.animationDelay || twin.style.getPropertyValue("--turn"));
       // The same way round: from 0 to -180 as the twin goes from 180 to 0.
       square.style.setProperty("--roll", `-${twin.style.getPropertyValue("--roll")}`);
+      // And around the same line: the letter's, if either side is one.
+      const way = wayOf(twin) ?? wayOf(square);
+      if (way) [square, twin].forEach((side) => setWay(side, way));
       twin.dataset.backless = "";
       ghost.twins.set(twin, square);
     }

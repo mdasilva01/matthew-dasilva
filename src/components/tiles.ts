@@ -1,6 +1,6 @@
 import { fieldOf, pageNow } from "./page";
 import { session } from "./session";
-import { randomDelay, randomRoll, shapeNow } from "./turn";
+import { randomDelay, randomRoll, randomWay, setWay, shapeNow } from "./turn";
 import { N } from "@/lib/field";
 
 // A panel cut into the crossword's squares, each a copy of the panel with only
@@ -106,6 +106,8 @@ export function cutTiles(panel: HTMLElement, way: "up" | "over"): HTMLElement | 
   const black = session.kept?.[shapeNow()].black;
   const contentAt = contentOf(panel);
 
+  const isWord = panel.closest(".page-word") !== null;
+
   const tiles = div("tiles-copies");
   tiles.style.setProperty("--tile-rows", String(rows));
   tiles.setAttribute("aria-hidden", "true");
@@ -116,6 +118,7 @@ export function cutTiles(panel: HTMLElement, way: "up" | "over"): HTMLElement | 
     for (let c = 0; c < cols; c++) {
       const tile = div(way === "over" ? "tile is-away" : "tile");
       tile.style.cssText = `--c:${c};--r:${r};--roll:${randomRoll(way)}deg;animation-delay:${randomDelay()}ms`;
+      if (isWord) setWay(tile, randomWay());
       // Its back matches the crossword under it, so it starts, or ends, as just another square there.
       if (black?.[((fieldRow + r) % N) * N + ((fieldCol + c) % N)] === "1") tile.dataset.black = "";
       const slice = div("tile-slice");

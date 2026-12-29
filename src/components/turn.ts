@@ -22,3 +22,11 @@ const TWICE = 0.2;
 /** How far a square rolls, in degrees (globals.css): right over onto its back, or a whole spin more, in the
  * same time. Coming up it carries on the way it goes over, so a square of both pages is one tile turning (ghost.ts). */
 export const randomRoll = (way: "up" | "over") => (way === "up" ? 1 : -1) * (Math.random() < TWICE ? 540 : 180);
+
+/** The four ways a letter can go over as pages change: down, up, right and left, as the line it turns around (--x and --y, globals.css). Paper always goes down. */
+const WAYS = [[1, 0], [-1, 0], [0, -1], [0, 1]];
+export const randomWay = () => {
+  const [x, y] = WAYS[Math.floor(Math.random() * WAYS.length)];
+  return { "--x": String(x), "--y": String(y) };
+};
+export const setWay = (square: HTMLElement, way: Record<string, string>) => Object.entries(way).forEach(([axis, value]) => square.style.setProperty(axis, value));

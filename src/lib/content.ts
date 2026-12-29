@@ -164,6 +164,8 @@ export type ProjectPage = {
   problem: ProjectSection;
   /** Whose idea it builds on, linked under the problem. */
   paper?: { label: string; href: string };
+  /** Subway: what the month on its map shows. */
+  storm?: ProjectSection;
   /** Numbered steps. */
   built: ProjectSection;
   figure: { title: string; note: string; labels: string[]; slider: string; sounds?: string[] };
@@ -228,11 +230,12 @@ export const projects: Project[] = [
     image: { src: "/subway/map.svg", position: "50% 55%" },
     links: [
       { label: text("Projects", "Report link"), href: "/subway-report.pdf" },
-      { label: text("Projects", "New model link"), href: "https://github.com/mdasilva01/NYC-Subway-Pedestrian-Flow/tree/small-model/small_model" },
       { label: text("Projects", "Team code link"), href: "https://github.com/adinpf/NYC-Subway-Pedestrian-Flow", isPageOnly: true },
+      { label: text("Projects", "New model link"), href: "https://github.com/mdasilva01/NYC-Subway-Pedestrian-Flow/tree/small-model/small_model" },
     ],
     page: {
       ...projectPage("Subway page"),
+      storm: { title: text("Subway page", "Storm, title"), lines: lines("Subway page", "Storm") },
       // Yu et al., "Deep spatio-temporal graph convolutional network for traffic accident prediction", Neurocomputing 423.
       paper: { label: text("Subway page", "Paper link"), href: "https://doi.org/10.1016/j.neucom.2020.09.043" },
     },
@@ -339,6 +342,22 @@ export const puzzlesCopy = {
   wrong: text("Puzzles", "Full but wrong"),
   credit: text("Puzzles", "Credit"),
   creditParallels: text("Puzzles", "Credit, Parallels"),
+};
+
+/** Quizzes made on JetPunk, which only play there. */
+const jetpunk = "https://www.jetpunk.com/user-quizzes/231075";
+const quizNames = lines("Puzzles", "Quizzes, favorites");
+const quizPlays = lines("Puzzles", "Quizzes, plays");
+export const quizzes = {
+  title: text("Puzzles", "Quizzes, title"),
+  intro: text("Puzzles", "Quizzes, line above"),
+  favorites: [
+    "i-can-guess-your-us-state-remake",
+    "countries-with-the-letter-a-at-least-three-times-in-its-name",
+    "countries-that-end-with-s",
+    "countries-a-z-closest-to-an-unknown-country-6",
+  ].map((slug, i) => ({ href: `${jetpunk}/${slug}`, name: quizNames[i], plays: quizPlays[i] })),
+  rest: { label: text("Puzzles", "Quizzes, link to the rest"), href: "https://www.jetpunk.com/users/mattd07" },
 };
 
 export const resume = {

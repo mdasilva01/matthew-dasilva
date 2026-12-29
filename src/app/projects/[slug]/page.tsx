@@ -11,10 +11,10 @@ import { ProjectLinks } from "@/components/ProjectLinks";
 import { everywhere, projects, type ProjectPage, type ProjectSection } from "@/lib/content";
 
 /** Each project's own figure, and how many rows each of its page's sheets takes. */
-const layouts: Record<string, { figure: (props: FigureProps) => ReactNode; rows: { intro: number; problem: number; result: number; figure: number; built: number; next: number } }> = {
+const layouts: Record<string, { figure: (props: FigureProps) => ReactNode; rows: { intro: number; problem: number; result: number; figure: number; built: number; next: number; storm?: number } }> = {
   cam: { figure: CamFigure, rows: { intro: 5, problem: 5, result: 11, figure: 9, built: 9, next: 5 } },
   foliage: { figure: FoliageFigure, rows: { intro: 5, problem: 5, result: 10, figure: 10, built: 9, next: 4 } },
-  subway: { figure: SubwayFigure, rows: { intro: 6, problem: 6, result: 7, figure: 16, built: 13, next: 4 } },
+  subway: { figure: SubwayFigure, rows: { intro: 6, problem: 6, result: 7, figure: 16, built: 13, next: 4, storm: 7 } },
 };
 
 const find = (slug: string) => projects.find((project) => project.slug === slug && project.page);
@@ -55,6 +55,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
     { key: "figure", side: "right", rows: rows.figure, content: <Figure {...page.figure} />, ...(slug === "subway" && { copy: <Figure {...page.figure} isCopy /> }) },
     { key: "built", side: "right", rows: rows.built, content: <Section {...page.built} isNumbered /> },
     { key: "result", side: "left", rows: rows.result, content: <Result page={page} />, copy: <Result page={page} isCopy /> },
+    ...(page.storm && rows.storm ? [{ key: "storm", side: "left" as const, rows: rows.storm, content: <Section {...page.storm} /> }] : []),
     { key: "next", side: "right", rows: rows.next, content: <Section {...page.next} isList /> },
   ];
   return <BoardPage href="/projects" back={{ href: "/projects", label: everywhere.backToProjects }} blocks={blocks} />;
