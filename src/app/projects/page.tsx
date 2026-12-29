@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { BoardPage } from "@/components/BoardPage";
 import { PenCircle } from "@/components/PenCircle";
+import { ProjectLinks } from "@/components/ProjectLinks";
 import { Sketch } from "@/components/Sketch";
 import { projects, type Project } from "@/lib/content";
 
@@ -18,9 +20,13 @@ export default function ProjectsPage() {
 function ProjectCard({ project, delay }: { project: Project; delay: number }) {
   return (
     <article className="paper project-card">
-      <Sketch kind={project.sketch} />
+      {project.image ? (
+        <div className="sketch card-image" aria-hidden="true" style={{ backgroundImage: `url(${project.image.src})`, backgroundPosition: project.image.position }} />
+      ) : (
+        <Sketch kind={project.sketch} />
+      )}
       <p className="label">{project.year}</p>
-      <h2>{project.title}</h2>
+      <h2>{project.page ? <Link href={`/projects/${project.slug}`} prefetch>{project.title}</Link> : project.title}</h2>
       <p>{project.hook}</p>
       <div className="tags">
         {project.tags.map((tag) => (
@@ -30,19 +36,15 @@ function ProjectCard({ project, delay }: { project: Project; delay: number }) {
         ))}
       </div>
       <p className="project-number">
-        <PenCircle delay={delay}>
-          <strong>{project.number}</strong>
-        </PenCircle>
+        <a href={project.numberHref} target="_blank" rel="noopener noreferrer">
+          <PenCircle delay={delay}>
+            <strong>{project.number}</strong>
+          </PenCircle>
+        </a>
         <span className="hand">{project.numberNote}</span>
       </p>
       {/* Always there, even empty, so numbers line up across a row. */}
-      <p className="project-links">
-        {project.links?.map((link) => (
-          <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" className="label pen-underline">
-            {link.label} ↗
-          </a>
-        ))}
-      </p>
+      <ProjectLinks project={project} isCard />
     </article>
   );
 }

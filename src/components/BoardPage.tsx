@@ -1,18 +1,15 @@
-import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { CrosswordNoscript } from "./CrosswordNoscript";
 import { PenCurves } from "./PenCurves";
 import { PageBoard, type Block } from "./PageBoard";
-import { newPatterns } from "@/lib/pattern";
 
 /** Every page but the title page: its blocks of paper, on the crossword you came from. */
-export async function BoardPage(props: { href: string; blocks: Block[]; back?: { href: string; label: string } }) {
-  await connection();
+export function BoardPage(props: { href: string; blocks: Block[]; back?: { href: string; label: string } }) {
   return (
     <main className="page title-page is-inner">
       <CrosswordNoscript />
       <PenCurves />
-      <PageBoard patterns={newPatterns()} {...props} />
+      <PageBoard {...props} />
     </main>
   );
 }

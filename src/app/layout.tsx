@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Caveat, IBM_Plex_Mono, Libre_Franklin, Newsreader } from "next/font/google";
+import { connection } from "next/server";
 import { Footer } from "@/components/Footer";
+import { PatternsProvider } from "@/components/PatternsProvider";
 import { everywhere } from "@/lib/content";
+import { newPatterns } from "@/lib/pattern";
 import "./globals.css";
 
 // Crossword squares: heavy, upright capitals like a printed puzzle's fill.
@@ -21,11 +24,17 @@ export const metadata: Metadata = {
   description: everywhere.description,
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+/** Made on the server for each visit: this, and the crossword with it, stays from page to page. */
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  await connection();
   return (
     <html lang="en" className={`${franklin.variable} ${newsreader.variable} ${caveat.variable} ${plexMono.variable} antialiased`}>
+      <head>
+        {/* Listeners on the window are called in the order they were added, so this has to come before Next's (useTurning.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: 'addEventListener("popstate",function(e){window.onEarlyPop&&window.onEarlyPop(e)},true)' }} />
+      </head>
       <body className="flex min-h-screen flex-col">
-        {children}
+        <PatternsProvider patterns={newPatterns()}>{children}</PatternsProvider>
         <Footer />
       </body>
     </html>

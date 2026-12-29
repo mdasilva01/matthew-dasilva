@@ -70,17 +70,14 @@
 <h2>About</h2>
 
 <h3>Opening line</h3>
-<p>I design models, pipelines, and puzzles.</p>
+<p></p>
 
 <h3>Paragraphs <small>one per line; the first still needs your KL Convergence wording</small></h3>
 <p>I'm an ML engineer at KL Convergence, building models that predict costs for warehouse storage. (TODO: how to describe this publicly.)</p>
-<p>I studied math and computer science at Brown, where I TA'd NLP, ran Brown Student Radio's archive, and wrote the Brown Political Review's crosswords.</p>
-<p>I make music as doormatt, including the score for the Ivy Film Festival trailer, and lately I've been building Foliage, a synth in the browser, and teaching it to make the sound you describe.</p>
+<p>At Brown, I TA'd NLP, ran Brown Student Radio's archive, and wrote the Brown Political Review's crosswords.</p>
+<p>I also make music as doormatt.</p>
 
 <h3>Also into <small>one per line</small></h3>
-<p>Music production</p>
-<p>Radio DJing</p>
-<p>Writing crosswords</p>
 <p>FKA twigs</p>
 <p>Nature walks</p>
 <p>Spreadsheets that do too much</p>
@@ -91,34 +88,34 @@
 <h3>Foliage, title</h3>
 <p>Foliage</p>
 <h3>Foliage, paragraph</h3>
-<p>A synth in the browser that grows sounds from simple parts, with a seeded randomizer that never makes the same sound twice (unless you ask).</p>
+<p>A synth in the browser whose randomizer never makes the same sound twice (unless you ask). I'm training a flow-matching model to steer its sounds toward the words you type.</p>
 <h3>Foliage, circled</h3>
-<p>Play it</p>
+<p>100,000</p>
 <h3>Foliage, note</h3>
-<p>live in the browser</p>
+<p>labeled sounds to learn from</p>
 
 <h3>Cam, title</h3>
 <p>Trajectory to cam</p>
 <h3>Cam, paragraph</h3>
-<p>Draw any closed path, and get a 3D-printable cam whose follower traces it: splines, optimization and a full export pipeline to STL.</p>
+<p>Draw any closed path and get a 3D-printable cam whose follower traces it. Behind it: splines, an optimizer that smooths out sharp bends, and an STL export, with crank parts to match.</p>
 <h3>Cam, circled</h3>
 <p>Try it</p>
 <h3>Cam, note</h3>
-<p>draw a path, print a cam</p>
+<p>runs in your browser</p>
 
 <h3>Subway, title</h3>
 <p>NYC subway forecasting</p>
 <h3>Subway, paragraph</h3>
-<p>Predicting next-hour ridership at all 426 stations with a spatio-temporal graph network, built from turnstile, route, weather and ridership data that didn't line up until we made it. With Adin Pepper Fox and Christopher Parvankin.</p>
+<p>Next-hour ridership at all 426 stations. “Same hour last week” beat the graph network I built with Adin Pepper Fox and Christopher Parvankin, so I built a model that misses by less than half as much.</p>
 <h3>Subway, circled</h3>
-<p>0.087</p>
+<p>6.7%</p>
 <h3>Subway, note</h3>
-<p>MAE on unseen 2024 (normalized)</p>
+<p>average miss; last week’s count: 15.4%</p>
 
 <h3>Radar, title</h3>
 <p>Radar signal separation</p>
 <h3>Radar, paragraph</h3>
-<p>At Systems &amp; Technology Research: matching pursuit breaks a radar signal into atoms, and my model groups them into clusters and labels each one target or interference. Conditional convolutions, a set transformer and a Gaussian mixture, trained end to end.</p>
+<p>At Systems &amp; Technology Research: matching pursuit breaks a radar signal into atoms, and my model, a set transformer with a Gaussian mixture, sorts them into target and interference.</p>
 <h3>Radar, circled</h3>
 <p>+24.6 dB</p>
 <h3>Radar, note</h3>
@@ -128,23 +125,196 @@
 <p>Try it</p>
 <h3>Code link</h3>
 <p>Code</p>
+<h3>Team code link <small>subway: the original project</small></h3>
+<p>Team code</p>
+<h3>New model link <small>subway: the small model</small></h3>
+<p>New model</p>
 <h3>Report link</h3>
-<p>Read the report</p>
+<p>Team report</p>
 <h3>Poster link</h3>
 <p>See the poster</p>
+
+
+<h3>Page link <small>on a card, when the project has a page of its own</small></h3>
+<p>How it works</p>
+
+
+<h2>Foliage page <small>all Claude's draft, from Foliage's repo and notes: put it in your words</small></h2>
+
+<h3>Opening line</h3>
+<p>A synth in the browser, and a model learning to aim it with words.</p>
+<h3>Made with</h3>
+<p></p>
+
+<h3>Problem, title</h3>
+<p>The problem</p>
+<h3>Problem <small>one paragraph per line</small></h3>
+<p>A synth can make almost any sound, if you know which of its hundreds of settings to turn. Rolling them at random finds sounds nobody would design, but you can't aim it.</p>
+<p>I want to type “a warm pad that wobbles” and get a real patch, with every knob still there to change.</p>
+
+<h3>Built, title</h3>
+<p>What I built</p>
+<h3>Built <small>one step per line; they're numbered</small></h3>
+<p>The synth: up to eight oscillators, eight LFOs and sixteen routes between them, then filters and effects, all on Web Audio.</p>
+<p>Two ways to roll. Randomize follows musical recipes, so each sound comes with its words. Chaos turns every knob anywhere.</p>
+<p>Any sound becomes a list of 1,131 numbers, so going from one sound to another is a path.</p>
+<p>A flow-matching network with 6 million weights learns the way from Chaos to Randomize, steered by the words, from 100,000 rolls of each.</p>
+<p>It runs in the browser too: 12.8 MB, no server.</p>
+
+<h3>Figure, title</h3>
+<p>From chaos to a word</p>
+<h3>Figure, note <small>handwritten, about 45 characters</small></h3>
+<p>random on the left, liked on the right</p>
+<h3>Figure, labels <small>four column names, then the line underneath</small></h3>
+<p>Start</p>
+<p>50%</p>
+<p>75%</p>
+<p>End</p>
+<p>Four random sounds, each walked toward a word by the model. I picked these endings by ear.</p>
+<h3>Figure, sounds <small>the four rows, in order: the word, a comma, the kind of sound</small></h3>
+<p>balanced, drone</p>
+<p>neutral, bass</p>
+<p>still, bass</p>
+<p>buzzy, pluck</p>
+<h3>Figure, slider <small>for screen readers</small></h3>
+<p>Sounds to play, by word and by how far they've walked</p>
+
+<h3>Result, title</h3>
+<p>The result so far</p>
+<h3>Result</h3>
+<p>A classifier that reads the settings gives the asked-for tone word 9% on average at the start of a walk and 55% at the end. Real Randomize rolls get 56%.</p>
+<p>But it's no guide to my ears: over 114 pairs, it did no better than chance at picking the sound I kept.</p>
+<h3>Result, picture description <small>for screen readers</small></h3>
+<p>Foliage: autumn trees over a dark green synth, a waveform on its scope, and eight keys with leaves falling on them</p>
+
+<h3>Next, title</h3>
+<p>What's next</p>
+<h3>Next <small>one per line</small></h3>
+<p>Define each word by how its sounds measure, not by the recipe that made them.</p>
+<p>Score a walk by its audio instead of its settings.</p>
+<p>Put it in the synth, behind a box you type in.</p>
+
+
+<h2>Subway page <small>all Claude's draft, from the repo's notes: put it in your words, and check the team is happy with how it reads</small></h2>
+
+<h3>Opening line</h3>
+<p>How busy will every New York subway station be in an hour? Or next week?</p>
+<h3>Made with</h3>
+<p>Began as a team project with Adin Pepper Fox and Christopher Parvankin. The new models are my follow-up.</p>
+
+<h3>Problem, title</h3>
+<p>The problem</p>
+<h3>Problem <small>one paragraph per line</small></h3>
+<p>Our team trained a graph network to forecast the next hour at all 426 stations, so each could learn from its neighbors. The design came from a great paper by Le Yu and colleagues, who used it to predict traffic accidents.</p>
+<p>The scores looked good. But we never checked what a simple guess would score.</p>
+<h3>Paper link</h3>
+<p>Yu et al., 2021</p>
+
+<h3>Built, title</h3>
+<p>What I did</p>
+<h3>Built <small>one step per line; they're numbered</small></h3>
+<p>Reran our model on 2024, a year it never saw, against a simple guess: the same hour last week. The guess won.</p>
+<p>Found two bugs of ours: “within 5%” counted anything within 500%, and the weather was 4 to 5 hours off.</p>
+<p>Started over with a small network for the next hour. It compares the last day with past weeks, and with past days of the same kind: school days, closures, holidays.</p>
+<p>Built a second one that forecasts a week ahead, because the MTA publishes its counts about a week late. Both know the stadiums' games.</p>
+<p>Shrank the hour-ahead model to 58,149 numbers, about a quarter of its full size. It misses 3% more riders.</p>
+<p>Made every choice on earlier years, then tested on 2026. An older version was tested there first, but I tuned nothing on it.</p>
+
+<h3>Figure, title</h3>
+<p>Every station, every hour</p>
+<h3>Figure, note <small>handwritten, about 45 characters</small></h3>
+<p>try November 26, 8 am: Thanksgiving</p>
+<h3>Figure, labels <small>play, pause, the error (the number replaces the 0), the three forecasts, all stations together, the random button, the three numbers, then the line underneath</small></h3>
+<p>Play</p>
+<p>Pause</p>
+<p>average miss: 0</p>
+<p>Hour ahead</p>
+<p>Week ahead</p>
+<p>Last week</p>
+<p>All stations</p>
+<p>Random station</p>
+<p>Actual</p>
+<p>Forecast</p>
+<p>Off by</p>
+<p>Black is how busy it was, red is the forecast, next to each station's busiest hour of 2023. Numbers are riders; pick a station for its own.</p>
+<h3>Figure, slider <small>for screen readers</small></h3>
+<p>Hour of November 2026</p>
+
+<h3>Result, title</h3>
+<p>The result</p>
+<h3>Result</h3>
+<p>An hour ahead, my model misses by 24 riders per station, or 6.7% of ridership. “Same hour last week” misses by 55, or 15.4%.</p>
+<p>A week ahead, the second one misses by 38, or 10.8%. The best simple guess, a typical day of the same kind, misses by 51, or 14.4%.</p>
+<p>Adding weather didn't help. Our team's idea, stations learning from each other, did: a tiny graph network that passes each hour's surprises between stations cut hour-ahead misses by 5%.</p>
+
+<h3>Next, title</h3>
+<p>What's next</p>
+<h3>Next <small>one per line</small></h3>
+<p>Test the next version on new counts, now that 2026 is used up.</p>
+<p>Run the week-ahead forecast each time the MTA publishes.</p>
+<p>Add service changes and other big events: marathon Sunday was the hour-ahead model's worst day of 2026.</p>
+
+
+<h2>Cam page <small>a project's own page; all Claude's draft, from the music-box repo: put it in your words</small></h2>
+
+<h3>Opening line</h3>
+<p>Draw any closed path, and get a 3D-printable cam whose follower traces it.</p>
+<h3>Made with</h3>
+<p>With Alex Huang and Olivia Wang</p>
+
+<h3>Problem, title</h3>
+<p>The problem</p>
+<h3>Problem <small>one paragraph per line</small></h3>
+<p>A cam is a wheel that turns spinning into some other motion. Most push a follower one way: in and out. A drawing needs two, one for its height and one for its width.</p>
+<p>We wanted both from a single cam and a single crank, for any closed path you care to draw, as a part you can 3D print.</p>
+
+<h3>Built, title</h3>
+<p>What we built</p>
+<h3>Built <small>one step per line; they're numbered</small></h3>
+<p>You drag points, and a smooth closed spline runs through them, sampled at even steps: one turn of the cam is one trip around it.</p>
+<p>An optimizer trades a little accuracy for smoothness, because sharp bends are where a follower jams.</p>
+<p>One groove around the wheel carries both motions: its distance from the axle sets the height, its place along the axle the width. Its lips help hold the follower in.</p>
+<p>A rough check flags a groove that looks likely to jam before you print it.</p>
+<p>It all runs in the browser, and exports the cam as an STL to print with the crank, base and pen holder.</p>
+
+<h3>Figure, title</h3>
+<p>One turn, two motions</p>
+<h3>Figure, note <small>handwritten, about 45 characters</small></h3>
+<p>go on, turn the crank</p>
+<h3>Figure, labels <small>four, in this order</small></h3>
+<p>The cam, end on</p>
+<p>The drawing</p>
+<p>In and out: height</p>
+<p>Side to side: width</p>
+<h3>Figure, slider <small>for screen readers</small></h3>
+<p>Turn the cam</p>
+
+<h3>Result, title</h3>
+<p>The result</p>
+<h3>Result</h3>
+<p>A printed cam, turned by hand. The groove pushes the follower in and out and slides it side to side.</p>
+<h3>Result, video description <small>for screen readers</small></h3>
+<p>A blue 3D-printed machine: a hand turns the crank, and the grooved cam moves the follower</p>
+
+<h3>Next, title</h3>
+<p>What's next</p>
+<h3>Next <small>one per line</small></h3>
+<p>Measure it: scan what the pen draws and compare it with the path.</p>
+<p>Keep proportions: every drawing is stretched to fill the cam's travel, about 12 x 11 mm.</p>
+<p>Test the jam check against real prints. For now it's a rule of thumb.</p>
 
 
 <h2>Music</h2>
 
 <h3>Intro</h3>
-<p>I make music as doormatt, and this past year I wrote the score for the Ivy Film Festival trailer.</p>
+<p></p>
 
 <h3>Trailer, title</h3>
 <p>Ivy Film Festival 2026 trailer</p>
 <h3>Trailer, role</h3>
 <p>Original score</p>
 <h3>Trailer, note</h3>
-<p>The trailer for the festival's 2026 Official Selection.</p>
+<p></p>
 <h3>Trailer, link</h3>
 <p>Watch on Instagram</p>
 
@@ -153,21 +323,14 @@
 <h3>doormatt, role</h3>
 <p>Producer · my own tracks</p>
 <h3>doormatt, note</h3>
-<p>Songs I make on my own.</p>
+<p></p>
 
 <h3>Radio, title</h3>
 <p>Brown Student Radio</p>
 <h3>Radio, role</h3>
 <p>Weekly show and playlists</p>
 <h3>Radio, note</h3>
-<p>A few of the playlists from my show.</p>
-
-<h3>Foliage, title</h3>
-<p>Foliage</p>
-<h3>Foliage, role</h3>
-<p>Synth, in the browser</p>
-<h3>Foliage, note</h3>
-<p>Play it, and a few sounds made with it.</p>
+<p></p>
 
 
 <h2>Puzzles</h2>
@@ -193,12 +356,8 @@
 
 <h2>Writing</h2>
 
-<h3>Describe a sound, title</h3>
-<p>Describe a sound</p>
-<h3>Describe a sound, status</h3>
-<p>In progress</p>
-<h3>Describe a sound, note</h3>
-<p>Teaching a synth to make the sound you describe, and measuring how well it listens.</p>
+<h3>Soon <small>until the first piece is up</small></h3>
+<p>Coming soon: a play, some music reviews and other things I've written.</p>
 
 
 <h2>Teaching</h2>
@@ -247,6 +406,8 @@
 <p>← back to the title page</p>
 <h3>Back to puzzles</h3>
 <p>← all puzzles</p>
+<h3>Back to projects</h3>
+<p>← all projects</p>
 
 </body>
 </html>

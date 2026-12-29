@@ -256,7 +256,7 @@ a {
   height: 100%;
 }
 
-/* Leaving a page (useTurning): its squares turn over again, uncovering the
+/* Leaving a page (ghost.ts): its squares turn over again, uncovering the
    crossword, and the next page's turn up. */
 .tile.is-away {
   animation-direction: normal;
@@ -326,6 +326,7 @@ a {
    squares, which lie flat until the new page's start to turn. */
 .title-page.is-ghost {
   position: absolute;
+  top: 0;
   left: 0;
   z-index: 5;
   width: 100%;
@@ -919,13 +920,26 @@ a.clue-link:focus-visible {
     display: block;
   }
 
-  /* Eight squares across: a project card, or PROJECTS. */
+  /* The title page's squares, ten across, so the crossword stays put. A sheet of
+     paper is ten of them wide, not eight, and what's on it is laid out as if
+     it were eight bigger ones, or it would be too small to read. */
   .title-page.is-inner {
-    --cell: round(down, min(56px, calc(100vw / 8.5)), 1px);
+    --sheet-step: calc(var(--step) * 10 / 8);
+    --sheet-cell: min(56px, calc(var(--sheet-step) + var(--line)));
+  }
+
+  .page-block > .tiles-real,
+  .page-block .tile-slice > * {
+    --step: var(--sheet-step);
+    --cell: var(--sheet-cell);
   }
 
   .page-board {
-    width: calc(var(--step) * 8 + 2px);
+    width: calc(var(--step) * 10 + 2px);
+  }
+
+  .page-back .hand {
+    font-size: calc(var(--cell) * 0.44);
   }
 
   .page-field {
@@ -941,6 +955,11 @@ a.clue-link:focus-visible {
     height: calc(var(--step) * 3 + 2px);
   }
 
+  /* No word, so no row for it. */
+  .page-head.is-under {
+    height: calc(var(--step) + 2px);
+  }
+
   .page-word {
     top: calc(var(--step) * 2);
   }
@@ -951,17 +970,19 @@ a.clue-link:focus-visible {
   }
 
   .page-blocks {
-    grid-template-columns: repeat(8, var(--step));
+    grid-template-columns: repeat(10, var(--step));
   }
 
   .page-block {
-    grid-row: var(--narrow-row) / span var(--rows);
-    grid-column: var(--narrow-col) / span var(--cols);
+    grid-row: var(--narrow-row) / span var(--narrow-rows);
+    grid-column: var(--narrow-col) / span var(--narrow-cols);
+    width: calc(var(--step) * var(--narrow-cols) + 2px);
+    height: calc(var(--step) * var(--narrow-rows) + 2px);
   }
 
   .page-board .clue-panel {
     position: relative;
-    left: var(--step);
+    left: calc(var(--step) * 2);
     top: 0;
     margin-top: var(--step);
   }
@@ -1024,6 +1045,9 @@ a.clue-link:focus-visible {
 }
 
 .paper-links a {
+  /* So the pen's line is under the letters, not through them. */
+  display: inline-block;
+  padding-bottom: 0.4em;
   color: var(--ink);
   text-decoration: none;
 }
@@ -1050,10 +1074,16 @@ a.clue-link:focus-visible {
   opacity: 0;
 }
 
-/* Too much to cut into squares, so they fade in on paper that has landed. */
+/* Too much to cut into squares, so they fade in on paper that has landed, and
+   out again before it turns over (components/players.ts). */
 .tiles.is-done .paper-player iframe.is-loaded {
   opacity: 1;
   transition: opacity 1800ms ease-in-out;
+}
+
+.tiles.is-done .paper-player iframe[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .project-card {
@@ -1065,6 +1095,14 @@ a.clue-link:focus-visible {
   align-items: baseline;
   gap: calc(var(--cell) * 0.24);
   margin-top: auto;
+}
+
+.project-number a {
+  text-decoration: none;
+}
+
+.project-number a:is(:hover, :focus-visible) strong {
+  color: var(--pen);
 }
 
 .project-number strong {
@@ -1087,9 +1125,14 @@ a.clue-link:focus-visible {
 .sketch {
   flex: none;
   width: 100%;
-  height: calc(var(--step) * 3);
+  height: calc(var(--step) * 4);
   border-bottom: 1px dashed var(--ink-faint);
   padding-bottom: calc(var(--cell) * 0.15);
+}
+
+.card-image {
+  border: 1px solid var(--ink);
+  background-size: cover;
 }
 
 .sketch path,
@@ -1108,6 +1151,341 @@ a.clue-link:focus-visible {
 
 .sketch .sketch-fill {
   fill: var(--paper);
+}
+
+.project-card h2 a {
+  text-decoration: none;
+}
+
+.project-card h2 a:hover,
+.project-card h2 a:focus-visible {
+  color: var(--pen);
+}
+
+/* --- A project's page (projects/[slug]) ------------------------------------ */
+
+.project-intro h1 {
+  font-family: var(--font-grid), sans-serif;
+  font-weight: 900;
+  font-size: calc(var(--cell) * 0.5);
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.project-intro .paper-lead {
+  font-size: 1.15em;
+}
+
+.project-intro .project-links {
+  margin-top: auto;
+}
+
+.project-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--cell) * 0.13);
+  counter-reset: step;
+}
+
+.project-list li {
+  position: relative;
+  padding-left: calc(var(--cell) * 0.5);
+}
+
+.project-list li::before {
+  content: "–";
+  position: absolute;
+  left: 0;
+  color: var(--pen);
+}
+
+/* Numbered like clues. */
+.project-list.is-numbered li::before {
+  counter-increment: step;
+  content: counter(step);
+  font-family: var(--font-grid), sans-serif;
+  font-weight: 900;
+}
+
+/* What's left of the sheet. */
+.project-video {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: cover;
+  background: var(--ink) center / cover;
+  border: 1.5px solid var(--ink);
+}
+
+.cam-figure svg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.cam-figure svg :is(path, circle) {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cam-figure svg .is-faint {
+  stroke: var(--ink-faint);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.cam-figure svg .is-red {
+  stroke: var(--pen);
+  stroke-width: 2.2;
+}
+
+.cam-figure svg .is-pen {
+  fill: var(--pen);
+  stroke: var(--paper);
+}
+
+.cam-figure text {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  fill: var(--ink-soft);
+}
+
+.cam-figure input {
+  width: 100%;
+  accent-color: var(--pen);
+  cursor: grab;
+}
+
+.cam-figure .hand {
+  text-align: center;
+}
+
+.subway-map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: center / contain no-repeat;
+}
+
+.subway-map > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.subway-figure svg path,
+.subway-figure svg circle {
+  fill: none;
+  stroke: var(--ink);
+}
+
+.subway-figure svg .is-track {
+  stroke-opacity: 0.25;
+}
+
+.subway-figure svg .is-dot {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.subway-figure svg .is-ring {
+  stroke: var(--pen);
+  stroke-width: 0.9;
+}
+
+.subway-figure svg .is-picked {
+  stroke: var(--pen);
+  stroke-width: 2;
+}
+
+/* All stations' day or the picked one's, and its riders this hour, in the map's empty corner. */
+.subway-station {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 36%;
+  display: grid;
+  gap: 2px;
+  line-height: 1.15;
+}
+
+.subway-station b {
+  width: 165%;
+}
+
+.subway-station svg :is(.is-actual, .is-ring) {
+  stroke-width: 1.8;
+}
+
+.subway-station dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  width: 90%;
+  font-size: 0.85em;
+  line-height: 1.35;
+}
+
+.subway-station dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.subway-station dd.is-red {
+  color: var(--pen);
+}
+
+.subway-time {
+  display: grid;
+  grid-template-columns: var(--cell) 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.subway-time p {
+  display: flex;
+  white-space: nowrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.subway-time input {
+  width: 100%;
+  accent-color: var(--pen);
+}
+
+.subway-time button {
+  height: var(--cell);
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  background: var(--paper-raised);
+  cursor: pointer;
+}
+
+.subway-time button svg {
+  width: 36%;
+}
+
+.subway-time button path {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.subway-options {
+  display: flex;
+}
+
+.subway-options > * {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-left: -2px;
+  padding: 6px 1px;
+  white-space: nowrap;
+  border: 2px solid var(--ink);
+  background: var(--paper-raised);
+  font-size: 0.85em;
+  text-align: center;
+  cursor: pointer;
+}
+
+.subway-options > select {
+  flex-grow: 1.1;
+  padding-left: 4px;
+}
+
+.subway-options > .is-random {
+  flex: 0 0 2.3em;
+  display: grid;
+  place-items: center;
+}
+
+.is-random svg {
+  width: 1.25em;
+}
+
+.subway-options .is-random path {
+  stroke-width: 1.5;
+}
+
+.subway-options > :first-child {
+  margin-left: 0;
+}
+
+.subway-options [aria-pressed="true"],
+:is(.subway-options, .subway-time) button:focus-visible {
+  background: #fff6c9;
+}
+
+.subway-figure .hand {
+  text-align: center;
+}
+
+.foliage-figure > svg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.foliage-figure > svg path {
+  stroke: var(--ink);
+  stroke-width: 1.7;
+}
+
+.foliage-figure > svg path.is-red {
+  stroke: var(--pen);
+}
+
+/* A label, then four squares of the crossword's own size, sharing their lines. */
+.foliage-grid {
+  display: grid;
+  grid-template-columns: 1fr repeat(4, var(--cell));
+  align-items: center;
+  text-align: center;
+}
+
+.foliage-word {
+  text-align: left;
+  font-size: calc(var(--cell) * 0.3);
+}
+
+.foliage-word .label {
+  margin-left: 8px;
+}
+
+.foliage-grid button {
+  height: var(--cell);
+  margin: 0 0 -2px -2px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  background: var(--paper-raised);
+  cursor: pointer;
+}
+
+.foliage-grid button:is(:hover, :focus-visible, .is-shown) {
+  background: #fff6c9;
+}
+
+.foliage-grid button svg {
+  width: 36%;
+}
+
+.foliage-grid button path {
+  fill: var(--ink);
+}
+
+.foliage-grid button.is-shown path {
+  fill: var(--pen);
+}
+
+.foliage-figure .hand {
+  text-align: center;
 }
 
 /* A puzzle to open: its grid in little (lib/puzzlePicture.ts), and its name. */
@@ -1208,13 +1586,6 @@ a.clue-link:focus-visible {
   gap: calc(var(--step) * 0.2);
 }
 
-.cw-grid.is-picture {
-  display: block;
-  width: calc(var(--step) * 9);
-  height: calc(var(--step) * 9);
-  background-size: 100% 100%;
-}
-
 .cw-bar {
   display: flex;
   justify-content: space-between;
@@ -1271,7 +1642,7 @@ a.clue-link:focus-visible {
 .cw-grid {
   display: grid;
   grid-template-columns: repeat(var(--w), var(--cs));
-  grid-auto-rows: var(--cs);
+  grid-template-rows: repeat(var(--h), var(--cs));
   border: 2px solid var(--ink);
   background: var(--ink);
   gap: 1px;
@@ -1371,6 +1742,11 @@ a.clue-link:focus-visible {
   animation-delay: var(--d);
   background: var(--paper-raised);
   box-shadow: none;
+}
+
+/* Not again on every square that turns. */
+.tiles-copies .cw .cw-cell {
+  animation: none !important;
 }
 
 @keyframes cw-solved {
@@ -1506,14 +1882,9 @@ a.clue-link:focus-visible {
     font-size: max(14px, calc(var(--cell) * 0.31));
   }
 
-  .cw-grid,
-  .cw-grid.is-picture {
+  .cw-grid {
     margin: 0 -2px;
     width: calc(var(--step) * 8 + 2px);
-  }
-
-  .cw-grid.is-picture {
-    height: calc(var(--step) * 8 + 2px);
   }
 
   .cw-message {

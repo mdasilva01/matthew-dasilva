@@ -6,9 +6,11 @@ import { Square } from "./Squares";
 import { TileFlip } from "./TileFlip";
 import { keepFound, keepPatterns, placed, session } from "./session";
 import { useStretch } from "./useStretch";
-import { LETTER, STILL, WORD_ROLL, randomDraws, randomRolls, useTurning, type Turn } from "./useTurning";
-import { SHAPES, cellsOf, gridNumbers, name, type GridWord, type Shape } from "@/lib/content";
-import type { Pattern, Patterns } from "@/lib/pattern";
+import { usePatterns } from "./PatternsProvider";
+import { randomRolls } from "./turn";
+import { LETTER, STILL, WORD_ROLL, randomDraws, useTurning, type Turn } from "./useTurning";
+import { SHAPES, cellsOf, gridNumbers, gridWords, name, type GridWord, type Shape } from "@/lib/content";
+import type { Pattern } from "@/lib/pattern";
 
 // The title page as one crossword: the name and every page's answer,
 // interlocking, in a new layout each time the site is loaded (`pattern`,
@@ -18,10 +20,11 @@ import type { Pattern, Patterns } from "@/lib/pattern";
 // came in on, so you can run along PUZZLES through MUSIC's U.
 //
 // The page behind it is one endless crossword (lib/field.ts), grown
-// around these words. The words' squares wait, white and empty. The name rolls
-// in last. The photo, the card and the clues turn up block by
-// block on load. Pointing at a clue then turns over its word, which stays turned over. On a
-// touch screen the first tap on a clue does that and the second opens the page.
+// around these words. The words' squares wait, white and empty. The photo, the
+// card and the clues turn up block by block on load, then the name rolls in.
+// Pointing at a clue turns over its word, which stays turned over; on a touch
+// screen the first tap on a clue does that and the second opens the page.
+// Coming back later, every word is filled in and all of it turns up together.
 //
 // Everything is a fixed number of squares, whatever the screen: the photo 4 x 4,
 // the card 6 x 4, the clues 6 x 9. Wide screens have the clues on the left and
@@ -39,23 +42,24 @@ const NAME = name.first.length + name.last.length - 1;
 
 type Cell = { row: number; col: number; letter: string; number?: number; words: number[] };
 
-export function TitleGrid({ patterns, photo, aside }: { patterns: Patterns; photo: ReactNode; aside: ReactNode }) {
-  const [shown] = useState(() => session.kept ?? patterns);
+export function TitleGrid({ photo, aside }: { photo: ReactNode; aside: ReactNode }) {
+  const shown = usePatterns();
   // Back from another page: the words found turn up again too,
   // over clues that never left.
   const [returning] = useState(() => session.kept !== null);
   const [panelUp] = useState(() => session.panelUp);
-  // The name comes last; coming back, the words found turn up before it.
+  // On the first visit the name comes last, by itself; coming back, it turns up with the other words.
   const count = (words: number, panel: boolean) => PHOTO + CARD + words + (panel ? PANEL : 0);
   const [wideWords, narrowWords] = [shown.wide, shown.narrow].map((pattern) => squaresIn(placed(pattern)));
   const { turn, last, go } = useTurning({
     wait: returning ? 60 : 500,
-    up: { wide: count(returning ? wideWords - NAME : 0, !panelUp), narrow: count(returning ? narrowWords - NAME : 0, !panelUp) },
-    letters: NAME,
+    up: { wide: count(returning ? wideWords : 0, !panelUp), narrow: count(returning ? narrowWords : 0, !panelUp) },
+    letters: returning ? 0 : NAME,
     over: { wide: count(wideWords, false), narrow: count(narrowWords, false) },
   });
   const [active, setActive] = useState<number | null>(null);
-  const [open, setOpen] = useState(() => session.found);
+  // Coming back, every word is there, found or not.
+  const [open, setOpen] = useState<ReadonlySet<number>>(() => (returning ? new Set(gridWords.keys()) : session.found));
   const [openAtFirst] = useState(open);
   const page = useRef<HTMLDivElement>(null);
   useStretch(page);
@@ -132,10 +136,8 @@ function Board({
 
   // Each square's own delay, like the panels' (useTurning.ts).
   const [up] = useState(() => randomDraws(cells.length));
-  const [away] = useState(() => randomDraws(cells.length));
   // How each rolls with the page. The name and a word being found have a clean roll of their own.
   const [upRolls] = useState(() => randomRolls(cells.length, "up"));
-  const [awayRolls] = useState(() => randomRolls(cells.length, "over"));
   // The name's squares in the order they're read, first name then last.
   const nameOrder = useMemo(() => [...new Set([name.first, name.last].flatMap((part) => cellsOf(words.find((word) => word.answer === part)!)).map(String))], [words]);
 
@@ -167,12 +169,13 @@ function Board({
         >
           {cells.map((cell, i) => {
             const key = `${cell.row},${cell.col}`;
-            const isOpen = cell.words.some((index) => open.has(index));
+            // The name isn't a clue: it's always there to be read.
+            const isOpen = cell.words.some((index) => open.has(index) || !words[index].href);
             // On a first visit the other words are blank, so they stay put.
-            const letter = nameOrder.indexOf(key);
-            const { phase, range } = letter >= 0 ? last : turn.phase === "leaving" || returning ? turn : STILL;
-            const delay = phase === "leaving" ? away[i] * range : phase !== "arriving" ? undefined : letter < 0 ? up[i] * range : letter * LETTER;
-            const roll = phase === "leaving" ? awayRolls[i] : phase === "arriving" && letter < 0 ? upRolls[i] : phase === "arriving" || isOpen ? WORD_ROLL : undefined;
+            const letter = returning ? -1 : nameOrder.indexOf(key);
+            const { phase, range } = letter >= 0 ? last : returning ? turn : STILL;
+            const delay = phase !== "arriving" ? undefined : letter < 0 ? up[i] * range : letter * LETTER;
+            const roll = phase === "arriving" && letter < 0 ? ({ "--roll": `${upRolls[i]}deg` } as CSSProperties) : phase === "arriving" || isOpen ? WORD_ROLL : undefined;
             return (
               <span
                 key={key}
@@ -195,16 +198,16 @@ function Board({
           })}
         </div>
         <div className="xw-corner">
-          <TileFlip rows={4} cols={4} turn={turn} className="xw-photo" copy={photo}>
+          <TileFlip rows={4} cols={4} turn={turn} className="xw-photo">
             {photo}
           </TileFlip>
-          <TileFlip rows={4} cols={6} turn={turn} className="xw-card" copy={aside}>
+          <TileFlip rows={4} cols={6} turn={turn} className="xw-card">
             {aside}
           </TileFlip>
         </div>
       </div>
 
-      <CluePanel words={words} turn={panelUp || turn.phase === "leaving" ? STILL : turn} active={active} onGo={go} onPoint={show} onLeave={() => setActive(null)} isReady={(index) => open.has(index)} />
+      <CluePanel words={words} turn={panelUp ? STILL : turn} active={active} onGo={go} onPoint={show} onLeave={() => setActive(null)} isReady={(index) => open.has(index)} />
     </div>
   );
 }

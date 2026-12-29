@@ -12,7 +12,7 @@ function Piece({ piece, isCopy = false }: { piece: MusicPiece; isCopy?: boolean 
   const { link, embed, playlists } = piece;
   return (
     <Entry label={[piece.role, piece.year].filter(Boolean).join(" · ")} title={piece.title}>
-      <p className={link || playlists ? undefined : "hand"}>{piece.note}</p>
+      {piece.note && <p className={link || playlists ? undefined : "hand"}>{piece.note}</p>}
       {(playlists || embed) && (
         <div className="paper-player">
           {!isCopy && playlists?.map((playlist) => <SpotifyEmbed key={playlist.href} url={playlist.href} title={`${playlist.title} on Spotify`} />)}
@@ -35,8 +35,8 @@ export default function MusicPage() {
   const intro: Block[] = music.intro ? [{ key: "intro", side: "left", rows: 2, content: <div className="paper is-centered"><p>{music.intro}</p></div> }] : [];
   const pieces = music.pieces.map((piece, index): Block => {
     const hasPlayer = Boolean(piece.playlists || piece.embed);
-    // The first and last go under the intro, the rest beside them.
-    const side = index === 0 || index === music.pieces.length - 1 ? "left" : "right";
+    // The first is on the left, under the intro if there is one; the rest are on the right.
+    const side = index === 0 ? "left" : "right";
     return { key: piece.title, side, rows: hasPlayer ? 10 : 3, content: <Piece piece={piece} />, copy: <Piece piece={piece} isCopy /> };
   });
   return <BoardPage href="/music" blocks={[...intro, ...pieces]} />;

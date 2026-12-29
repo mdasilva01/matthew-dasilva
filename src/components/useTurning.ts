@@ -1,6 +1,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { catchGhost, dropGhost, layGhost, turnGhost } from "./ghost";
+import { catchGhost, layGhost, pageNow, turnGhost } from "./ghost";
+import { leavePlace, takePlace } from "./place";
+import { fadePlayers, showPlayers } from "./players";
+import { TURN, shapeNow } from "./turn";
 import type { Shape } from "@/lib/content";
 
 // How a page's squares turn up when it opens and over when it's left.
@@ -12,13 +15,15 @@ import type { Shape } from "@/lib/content";
 // equally likely. And it keeps one pace: a square always takes TURN, and the
 // range is PACE for each square on the page, so a page of more squares takes
 // longer. Anything that turns has to use randomDraws and the page's Turn: a
-// panel with its own start or range would break both.
+// panel with its own start or range would break both. (Squares out of view draw
+// their delays too, but aren't made: tiles.ts.)
 //
-// The one exception is the name on the title page, which waits until everything
-// else has landed and then rolls in letter by letter. It leaves with the rest.
+// The one exception is the name on the title page when the site first opens: it
+// waits until everything else has landed and then rolls in letter by letter.
+// After that it turns with the rest.
 
-/** waiting: not up yet. arriving, still, leaving: what they say. */
-export type Phase = "waiting" | "arriving" | "still" | "leaving";
+/** waiting: not up yet. arriving, still: what they say. A page being left is only a copy (ghost.ts). */
+export type Phase = "waiting" | "arriving" | "still";
 
 /** The page's phase, and the range its squares' delays are drawn from, in ms. */
 export type Turn = { phase: Phase; range: number };
@@ -26,68 +31,74 @@ export type Turn = { phase: Phase; range: number };
 export const STILL: Turn = { phase: "still", range: 0 };
 const WAITING: Turn = { phase: "waiting", range: 0 };
 
-/** How long one square takes to turn, up or over, in ms (--turn-time in globals.css). */
-export const TURN = 1000;
 /** How long one letter of the name, or of a word being found, takes to roll in, in ms (--roll-time). */
 const ROLL = 720;
-/** On average a square starts this long after the one before it, in ms. */
-export const PACE = 4;
+/** On average a square starts this long after the one before it, in ms. Narrow screens cut the same sheet into
+ * smaller squares (ten across, not eight), so theirs come that much faster and a sheet takes as long. */
+export const PACE: Record<Shape, number> = { wide: 4, narrow: 4 * (8 / 10) ** 2 };
 
 /** From one letter of the name, or of a word being found, to the next, in ms. */
 export const LETTER = 65;
 
 /** How many squares turn on a page, on wide and narrow screens. */
 export type Count = Record<Shape, number>;
-/** Which of the two layouts globals.css is showing. In the browser only. */
-export const shapeNow = (): Shape => (window.matchMedia("(max-width: 1000px)").matches ? "narrow" : "wide");
-const rangeOf = (count: Count) => count[shapeNow()] * PACE;
+const rangeOf = (count: Count) => count[shapeNow()] * PACE[shapeNow()];
 
 /** Each of `count` squares' draw, from 0 to 1: its delay as a share of the range. */
 export const randomDraws = (count: number): number[] => Array.from({ length: count }, () => Math.random());
 
-/** A roll of so many degrees, for tile-turn (globals.css). */
-const roll = (degrees: number) => ({ "--roll": `${degrees}deg` }) as CSSProperties;
-
 /** The name's letters, and a found word's, come up with one clean roll, from the blank back to the letter. */
-export const WORD_ROLL = { ...roll(-180), "--turn-time": `${ROLL}ms` } as CSSProperties;
+export const WORD_ROLL = { "--roll": "-180deg", "--turn-time": `${ROLL}ms` } as CSSProperties;
 
-/** The share of squares that spin twice. */
-const TWICE = 0.2;
-/** How far each of `count` squares rolls (globals.css): right over onto its back, or a whole spin more, in the same time.
- * Coming up it carries on the way it goes over, so a square of both pages is one tile turning (ghost.ts). */
-export const randomRolls = (count: number, way: "up" | "over"): CSSProperties[] => Array.from({ length: count }, () => roll((way === "up" ? 1 : -1) * (Math.random() < TWICE ? 540 : 180)));
+declare global {
+  interface Window {
+    /** Hears of Back and Forward before Next does, and may stop it hearing. */
+    onEarlyPop?: (event: PopStateEvent) => void;
+  }
+}
 
 /** A click that opens the page here, not in a new tab or window. */
 export const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 /**
- * The page's Turn, and `go`, which opens the next page: this one's squares turn
- * over on top of it as its own turn up (ghost.ts). It goes after `hold` ms if something has to happen first. `up` squares turn up `wait` ms after the page opens;
- * `over` turn over. `last` is the Turn of the name, whose `letters` come after
- * everything else.
+ * The page's Turn, and `go`, which opens the next page. However this one is
+ * left, and whenever, its squares turn over on top of the next as that one's
+ * turn up (ghost.ts), once any players on it have faded out (players.ts). `go`
+ * waits `hold` ms if something else has to happen first.
+ * `up` squares turn up `wait` ms after the page opens; `over` turn over. `last`
+ * is the Turn of the name, whose `letters` come after everything else.
  */
 export function useTurning({ wait, up, over, letters = 0 }: { wait: number; up: Count; over: Count; letters?: number }) {
   const router = useRouter();
   const [turn, setTurn] = useState<Turn>(WAITING);
   const [last, setLast] = useState<Turn>(WAITING);
   const going = useRef(false);
-  /** What to do once the page has landed, if it's being left before that. */
-  const landing = useRef<(() => void) | "landed" | null>(null);
-  /** The range to turn over in, once this page is being left. */
-  const left = useRef<number | null>(null);
+  /** Waiting to go, while the players fade. */
+  const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** How many squares turn over when it's left. */
+  const leaving = useRef(over);
+  useEffect(() => {
+    leaving.current = over;
+  });
 
   // The page before is laid over this one before it's first seen, and this one
   // is copied for the next as it's taken away.
   useLayoutEffect(() => {
+    // React runs effects twice while developing, straight after each other: that isn't leaving.
+    let isUp = false;
+    queueMicrotask(() => (isUp = true));
+    takePlace(pageNow());
     layGhost();
     return () => {
-      if (left.current !== null) catchGhost(left.current);
+      if (!isUp) return;
+      leavePlace();
+      catchGhost(rangeOf(leaving.current));
     };
   }, []);
 
   useLayoutEffect(() => {
-    if (turn.phase === "arriving") turnGhost();
-  }, [turn.phase]);
+    if (turn.phase === "arriving") turnGhost(turn.range);
+  }, [turn]);
 
   useEffect(() => {
     // With a page turning over at the same time, as long as the bigger one takes.
@@ -100,46 +111,55 @@ export function useTurning({ wait, up, over, letters = 0 }: { wait: number; up: 
     const timers = [
       at(start, () => setTurn(arriving)),
       at(landed, () => {
-        dropGhost();
-        // Asked to leave while its squares were still turning: now it can.
-        if (typeof landing.current === "function") {
-          landing.current();
-          return;
-        }
-        landing.current = "landed";
         setTurn(STILL);
         setLast(letters ? arriving : STILL);
       }),
-      at(landed + letters * LETTER + ROLL + 20, () => {
-        if (!going.current) setLast(STILL);
-      }),
+      at(landed + letters * LETTER + ROLL + 20, () => setLast(STILL)),
     ];
     return () => timers.forEach(clearTimeout);
   }, [wait, up.wide, up.narrow, letters]);
 
+  // Back and Forward wait for the players too: Next only hears of them once they've faded (layout.tsx).
+  useEffect(() => {
+    const here = window.location.pathname;
+    let until = 0;
+    let isReplay = false;
+    const onPop = (event: PopStateEvent) => {
+      if (isReplay) return;
+      const isBack = window.location.pathname === here;
+      if (!until && !isBack) {
+        const time = fadePlayers();
+        if (!time) return;
+        until = performance.now() + time;
+      }
+      if (!until) return;
+      event.stopImmediatePropagation();
+      clearTimeout(leaveTimer.current);
+      going.current = !isBack;
+      if (isBack) {
+        until = 0;
+        showPlayers();
+        return;
+      }
+      leaveTimer.current = setTimeout(() => {
+        isReplay = true;
+        window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
+        isReplay = false;
+      }, Math.max(0, until - performance.now()));
+    };
+    window.onEarlyPop = onPop;
+    return () => {
+      if (window.onEarlyPop === onPop) window.onEarlyPop = undefined;
+    };
+  }, []);
+
   const go = (href: string, hold = 0) => {
     if (going.current) return;
     going.current = true;
-    router.prefetch(href);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      router.push(href);
-      return;
-    }
-    const range = rangeOf(over);
-    const leave = () => {
-      left.current = range;
-      setTurn({ phase: "leaving", range });
-      // A name that's still on its way in is left as it is (ghost.ts).
-      setLast((before) => (before.phase === "still" ? { phase: "leaving", range } : before));
-      // Its squares lie flat until the next page is there (globals.css, .is-away).
-      router.push(href);
-    };
-    const start = () => {
-      if (hold) setTimeout(leave, hold);
-      else leave();
-    };
-    if (landing.current === "landed") start();
-    else landing.current = start;
+    const leave = () => router.push(href, { scroll: false });
+    const time = Math.max(hold, fadePlayers());
+    if (time) leaveTimer.current = setTimeout(leave, time);
+    else leave();
   };
   return { turn, last, go };
 }

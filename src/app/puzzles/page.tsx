@@ -20,7 +20,7 @@ const tile = (puzzle: Puzzle, side: Block["side"]): Block => ({
   cols: 4,
   isJoined: true,
   content: (
-    <Link href={`/puzzles/${puzzle.slug}`} className="paper puzzle-tile">
+    <Link href={`/puzzles/${puzzle.slug}`} prefetch className="paper puzzle-tile">
       <span className="puzzle-thumb" style={{ backgroundImage: puzzlePicture(puzzle) }} aria-hidden="true" />
       <span className="label">{puzzle.title}</span>
     </Link>

@@ -255,13 +255,18 @@ export function CrosswordPlayer({ puzzle, heading }: { puzzle: Crossword; headin
         <div
           ref={gridRef}
           className="cw-grid grid-letters"
+          data-pieces="placed"
           tabIndex={0}
           role="grid"
           aria-label={`${puzzle.title}, ${width} by ${height}. Type to fill the selected square.`}
           onKeyDown={onKeyDown}
         >
           {[...solution].map((ch, cell) => {
-            if (ch === ".") return <span key={cell} className="cw-cell is-black" aria-hidden="true" />;
+            const r = Math.floor(cell / width);
+            const c = cell % width;
+            // Where it goes, said outright: the squares that turn have only some of them (tiles.ts).
+            const place = { gridRow: r + 1, gridColumn: c + 1 };
+            if (ch === ".") return <span key={cell} className="cw-cell is-black" style={place} aria-hidden="true" />;
             const classes = [
               "cw-cell",
               cell === cursor && "is-cursor",
@@ -273,10 +278,8 @@ export function CrosswordPlayer({ puzzle, heading }: { puzzle: Crossword; headin
             ]
               .filter(Boolean)
               .join(" ");
-            const r = Math.floor(cell / width);
-            const c = cell % width;
             return (
-              <span key={cell} className={classes} role="gridcell" style={{ "--d": `${(r + c) * 45}ms` } as CSSProperties} onMouseDown={(e) => e.preventDefault()} onClick={() => clickCell(cell)}>
+              <span key={cell} className={classes} role="gridcell" style={{ ...place, "--d": `${(r + c) * 45}ms` } as CSSProperties} onMouseDown={(e) => e.preventDefault()} onClick={() => clickCell(cell)}>
                 {layout.numbers[cell] !== undefined && <span className="cw-number">{layout.numbers[cell]}</span>}
                 <span className="cw-letter">{entries[cell]}</span>
               </span>
@@ -341,11 +344,11 @@ export function CrosswordPlayer({ puzzle, heading }: { puzzle: Crossword; headin
           </div>
         </div>
         </div>
-      <div className="cw-clues">
+      <div className="cw-clues" data-scrolls>
         {columns.map(({ dir, list }) => (
           <section key={dir}>
             <h2 className="label clue-direction">{dir}</h2>
-            <ol>
+            <ol data-pieces="flow">
               {list.map(({ word, index }) => {
                 const solved = word.cells.every((cell) => entries[cell] !== "");
                 return (

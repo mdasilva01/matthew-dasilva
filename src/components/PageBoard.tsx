@@ -4,16 +4,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CluePanel, PANEL } from "./CluePanel";
+import { usePatterns } from "./PatternsProvider";
 import { Square } from "./Squares";
 import { TileFlip } from "./TileFlip";
 import { keepFound, keepPatterns, placed, session } from "./session";
 import { useStretch } from "./useStretch";
 import { STILL, isPlainClick, useTurning } from "./useTurning";
 import { clueIn, everywhere, gridWords } from "@/lib/content";
-import type { Patterns } from "@/lib/pattern";
 
 /** Squares the way back takes up, in one row. */
 const BACK = 5;
+/** The crossword goes out of focus behind a puzzle. Off for now: true brings it back. */
+const BLURS = false;
 /** How long the crossword takes to come back into focus as the puzzles are left, in ms. */
 const UNBLUR = 900;
 
@@ -34,12 +36,20 @@ export type Block = {
   narrow?: { rows: number; cols: number };
 };
 
-/** Blocks one under another a square apart, side by side while they're joined and fit in eight: each one's [row, col]. */
-function stack(blocks: Block[]): Map<string, [number, number]> {
+/**
+ * A block's size on narrow screens, whose squares are the title page's: ten
+ * across, where a column on a wide screen has eight. A sheet is as many more
+ * squares each way, so what's on it stays the size it was (globals.css,
+ * --sheet-step). A strip stays one square high.
+ */
+const onNarrow = ({ rows, cols = 8, narrow }: Block) => narrow ?? { rows: rows === 1 ? 1 : Math.ceil((rows * 10) / 8), cols: (cols * 10) / 8 };
+
+/** Blocks one under another a square apart, side by side while they're joined and fit in `width`: each one's [row, col]. */
+function stack(blocks: { key: string; rows: number; cols?: number; isJoined?: boolean }[], width: number): Map<string, [number, number]> {
   const places = new Map<string, [number, number]>();
-  let [top, bottom, right] = [0, -1, 8];
+  let [top, bottom, right] = [0, -1, width];
   for (const { key, rows, cols = 8, isJoined } of blocks) {
-    if (!isJoined || right + cols > 8) {
+    if (!isJoined || right + cols > width) {
       top = bottom + (isJoined ? 0 : 1);
       right = 0;
     }
@@ -52,7 +62,8 @@ function stack(blocks: Block[]): Map<string, [number, number]> {
 
 /**
  * A page laid on the title page's crossword: the same black squares and the
- * same clues in the same place, with the page's word across the top and its
+ * same clues in the same place, with the page's word across the top (not on a
+ * page under it, a project's or a puzzle's) and its
  * `blocks` where the grid was, turning up square by square. On narrow screens
  * the page comes first and the clues after it.
  *
@@ -61,18 +72,16 @@ function stack(blocks: Block[]): Map<string, [number, number]> {
  */
 export function PageBoard({
   href,
-  patterns,
   blocks,
   back = { href: "/", label: everywhere.backToTitle },
 }: {
   /** The page, or for a page under it (a puzzle), the one it belongs to. */
   href: string;
-  patterns: Patterns;
   blocks: Block[];
   back?: { href: string; label: string };
 }) {
   const isUnder = usePathname() !== href;
-  const [shown] = useState(() => session.kept ?? patterns);
+  const shown = usePatterns();
   const [panelUp] = useState(() => session.panelUp);
   const [active, setActive] = useState<number | null>(null);
   const page = useRef<HTMLDivElement>(null);
@@ -83,14 +92,14 @@ export function PageBoard({
   const index = gridWords.findIndex((word) => word.href === href);
   const { answer } = gridWords[index];
   const count = (of: (block: Block) => { rows: number; cols?: number }, withPanel: boolean) =>
-    BACK + answer.length + (withPanel ? PANEL : 0) + blocks.map(of).reduce((sum, { rows, cols = 8 }) => sum + rows * cols, 0);
-  const counts = (withPanel: boolean) => ({ wide: count((block) => block, withPanel), narrow: count((block) => block.narrow ?? block, withPanel) });
+    BACK + (isUnder ? 0 : answer.length) + (withPanel ? PANEL : 0) + blocks.map(of).reduce((sum, { rows, cols = 8 }) => sum + rows * cols, 0);
+  const counts = (withPanel: boolean) => ({ wide: count((block) => block, withPanel), narrow: count(onNarrow, withPanel) });
   const { turn, go } = useTurning({ wait: 100, up: counts(!panelUp), over: counts(false) });
 
   // Behind a puzzle (not the list of them) the crossword goes slowly out of focus, once the page has
   // landed. It stays so from one to the next, and comes back
   // into focus as they're left, before anything turns over.
-  const canBlur = href === "/puzzles" && isUnder;
+  const canBlur = BLURS && href === "/puzzles" && isUnder;
   const [wasBlurred] = useState(() => session.isBlurred);
   const [hasLanded, setHasLanded] = useState(false);
   if (turn.phase === "still" && !hasLanded) setHasLanded(true);
@@ -110,9 +119,9 @@ export function PageBoard({
   const leaveTime = next ? ({ "--blur-time": `${UNBLUR}ms` } as CSSProperties) : undefined;
 
   const places = useMemo(() => {
-    const sides = new Map([...stack(blocks.filter((block) => block.side === "left"))].map(([key, [row, col]]) => [key, [row, col]]));
-    stack(blocks.filter((block) => block.side === "right")).forEach(([row, col], key) => sides.set(key, [row, col + 9]));
-    return { wide: sides, narrow: stack(blocks) };
+    const sides = new Map([...stack(blocks.filter((block) => block.side === "left"), 8)].map(([key, [row, col]]) => [key, [row, col]]));
+    stack(blocks.filter((block) => block.side === "right"), 8).forEach(([row, col], key) => sides.set(key, [row, col + 9]));
+    return { wide: sides, narrow: stack(blocks.map((block) => ({ ...block, ...onNarrow(block) })), 10) };
   }, [blocks]);
   const isTall = blocks.some((block) => block.narrow);
 
@@ -123,7 +132,7 @@ export function PageBoard({
     keepFound(new Set([...session.found, index]));
   }, [shown, index]);
 
-  const panel = { active, current: href, onPoint: setActive, onLeave: () => setActive(null), onGo: (to: string) => (to !== href || isUnder) && leave(to), turn: panelUp || turn.phase === "leaving" ? STILL : turn };
+  const panel = { active, current: href, onPoint: setActive, onLeave: () => setActive(null), onGo: (to: string) => (to !== href || isUnder) && leave(to), turn: panelUp ? STILL : turn };
 
   const heading = (
     <span className="xw grid-letters" style={{ "--rows": 1, "--cols": answer.length } as CSSProperties}>
@@ -147,7 +156,6 @@ export function PageBoard({
     </span>
   );
 
-  const Title = isUnder ? "div" : "h1";
   return (
     <div ref={page} className="page-board">
       <div className="page-field only-wide" aria-hidden="true">
@@ -162,17 +170,20 @@ export function PageBoard({
       <CluePanel words={wide} className="only-wide" {...panel} />
 
       <div className="page-content">
-        <header className="page-head">
-          {/* A puzzle's page has its own name as its heading. */}
-          <Title {...(isUnder ? { "aria-hidden": true } : { "aria-label": answer })} style={{ "--cols": answer.length } as CSSProperties}>
-            <TileFlip rows={1} cols={answer.length} turn={turn} className="page-word" copy={heading}>
-              {heading}
-            </TileFlip>
-          </Title>
-          <TileFlip rows={1} cols={BACK} turn={turn} className="page-back" copy={<span className="hand">{back.label}</span>}>
+        <header className={`page-head${isUnder ? " is-under" : ""}`}>
+          {/* A project's or a puzzle's page has its own name as its heading, on its paper. */}
+          {!isUnder && (
+            <h1 aria-label={answer} style={{ "--cols": answer.length } as CSSProperties}>
+              <TileFlip rows={1} cols={answer.length} turn={turn} className="page-word">
+                {heading}
+              </TileFlip>
+            </h1>
+          )}
+          <TileFlip rows={1} cols={BACK} turn={turn} className="page-back">
             <Link
               href={back.href}
               className="hand"
+              prefetch
               onClick={(event) => {
                 if (!isPlainClick(event)) return;
                 event.preventDefault();
@@ -193,9 +204,11 @@ export function PageBoard({
             leave(link.getAttribute("href")!);
           }}
         >
-          {blocks.map(({ key, rows, cols = 8, narrow, content, copy = content }) => {
+          {blocks.map((block) => {
+            const { key, rows, cols = 8, content, copy } = block;
+            const narrow = onNarrow(block);
             const [[row, col], [narrowRow, narrowCol]] = [places.wide.get(key)!, places.narrow.get(key)!];
-            const style = { "--rows": rows, "--cols": cols, "--row": row + 1, "--col": col + 1, "--narrow-row": narrowRow + 1, "--narrow-col": narrowCol + 1 };
+            const style = { "--rows": rows, "--cols": cols, "--row": row + 1, "--col": col + 1, "--narrow-row": narrowRow + 1, "--narrow-col": narrowCol + 1, "--narrow-rows": narrow.rows, "--narrow-cols": narrow.cols };
             return (
               <TileFlip key={key} rows={rows} cols={cols} narrow={narrow} turn={turn} className="page-block" style={style as CSSProperties} copy={copy}>
                 {content}

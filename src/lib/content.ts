@@ -37,6 +37,7 @@ export const everywhere = {
   description: text("Everywhere", "Search description"),
   backToTitle: text("Everywhere", "Back to title page"),
   backToPuzzles: text("Everywhere", "Back to puzzles"),
+  backToProjects: text("Everywhere", "Back to projects"),
 };
 
 /**
@@ -134,11 +135,54 @@ export type Project = {
   /** The one number worth circling (or a word when a picture says it). */
   number: string;
   numberNote: string;
+  /** What the circle opens: the thing itself, or where the number comes from. */
+  numberHref: string;
   tags: string[];
   sketch: "cam" | "graph" | "signal" | "synth";
+  /** A real picture in place of the sketch, and the part of it to show (a CSS background-position). */
+  image?: { src: string; position: string };
   /** Each opens in a new tab: a poster, a demo, the code. */
-  links?: { label: string; href: string }[];
+  /** `isPageOnly`: left off its card. */
+  links?: { label: string; href: string; isPageOnly?: boolean }[];
+  /** Its own page, /projects/<slug>. Without one it's only a card. */
+  page?: ProjectPage;
 };
+
+/** What every project page says, in the order it's read; its figure is in components/figures. */
+export type ProjectPage = {
+  lead: string;
+  /** Who it was made with; "" if nobody. */
+  madeWith: string;
+  problem: ProjectSection;
+  /** Whose idea it builds on, linked under the problem. */
+  paper?: { label: string; href: string };
+  /** Numbered steps. */
+  built: ProjectSection;
+  figure: { title: string; note: string; labels: string[]; slider: string; sounds?: string[] };
+  result: ProjectSection;
+  /** Under the result: a video or a picture. */
+  video?: { src: string; poster: string; alt: string };
+  picture?: { src: string; alt: string };
+  next: ProjectSection;
+};
+export type ProjectSection = { title: string; lines: string[] };
+
+/** A section of a project's page in copy.html: its title, and its lines. */
+const section = (page: string, heading: string): ProjectSection => ({ title: text(page, `${heading}, title`), lines: lines(page, heading) });
+
+/** A project page's words, from its section of copy.html. */
+const projectPage = (page: string): ProjectPage => ({
+  lead: text(page, "Opening line"),
+  madeWith: text(page, "Made with"),
+  problem: section(page, "Problem"),
+  built: section(page, "Built"),
+  figure: { title: text(page, "Figure, title"), note: text(page, "Figure, note"), labels: lines(page, "Figure, labels"), slider: text(page, "Figure, slider") },
+  result: section(page, "Result"),
+  next: section(page, "Next"),
+});
+
+/** The link from a card to its project's page. */
+export const projectPageLink = text("Projects", "Page link");
 
 export const projects: Project[] = [
   {
@@ -148,8 +192,42 @@ export const projects: Project[] = [
     hook: text("Projects", "Foliage, paragraph"),
     number: text("Projects", "Foliage, circled"),
     numberNote: text("Projects", "Foliage, note"),
-    tags: ["JavaScript", "React", "Web Audio", "DSP"],
+    numberHref: "https://github.com/mdasilva01/synth-maker/tree/main/data/flow",
+    tags: ["PyTorch", "Flow matching", "Web Audio", "DSP", "React"],
     sketch: "synth",
+    // The app's oscilloscope during a Chaos roll: its real trace, cropped.
+    image: { src: "/foliage/scope.svg", position: "center" },
+    links: [
+      { label: text("Projects", "Demo link"), href: "https://www.synthetic-foliage.com/" },
+      { label: text("Projects", "Code link"), href: "https://github.com/mdasilva01/synth-maker" },
+    ],
+    page: {
+      ...projectPage("Foliage page"),
+      figure: { ...projectPage("Foliage page").figure, sounds: lines("Foliage page", "Figure, sounds") },
+      picture: { src: "/foliage/app.jpg", alt: text("Foliage page", "Result, picture description") },
+    },
+  },
+  {
+    slug: "subway",
+    title: text("Projects", "Subway, title"),
+    year: "2025–26",
+    hook: text("Projects", "Subway, paragraph"),
+    number: text("Projects", "Subway, circled"),
+    numberNote: text("Projects", "Subway, note"),
+    numberHref: "https://github.com/mdasilva01/NYC-Subway-Pedestrian-Flow/tree/small-model/small_model",
+    tags: ["Graph neural nets", "Forecasting", "PyTorch"],
+    sketch: "graph",
+    image: { src: "/subway/map.svg", position: "50% 55%" },
+    links: [
+      { label: text("Projects", "Report link"), href: "/subway-report.pdf" },
+      { label: text("Projects", "New model link"), href: "https://github.com/mdasilva01/NYC-Subway-Pedestrian-Flow/tree/small-model/small_model" },
+      { label: text("Projects", "Team code link"), href: "https://github.com/adinpf/NYC-Subway-Pedestrian-Flow", isPageOnly: true },
+    ],
+    page: {
+      ...projectPage("Subway page"),
+      // Yu et al., "Deep spatio-temporal graph convolutional network for traffic accident prediction", Neurocomputing 423.
+      paper: { label: text("Subway page", "Paper link"), href: "https://doi.org/10.1016/j.neucom.2020.09.043" },
+    },
   },
   {
     slug: "cam",
@@ -158,26 +236,19 @@ export const projects: Project[] = [
     hook: text("Projects", "Cam, paragraph"),
     number: text("Projects", "Cam, circled"),
     numberNote: text("Projects", "Cam, note"),
+    numberHref: "/cam",
     tags: ["Computational geometry", "Optimization", "Python", "CAD"],
     sketch: "cam",
+    // The tool's "triple loop" preset, and the STL it exports for it, rendered.
+    image: { src: "/cam/cam-render.jpg", position: "center" },
     links: [
       { label: text("Projects", "Demo link"), href: "/cam" },
       { label: text("Projects", "Code link"), href: "https://github.com/mdasilva01/music-box" },
     ],
-  },
-  {
-    slug: "subway",
-    title: text("Projects", "Subway, title"),
-    year: "2025",
-    hook: text("Projects", "Subway, paragraph"),
-    number: text("Projects", "Subway, circled"),
-    numberNote: text("Projects", "Subway, note"),
-    tags: ["Graph neural nets", "Forecasting", "TensorFlow", "Data cleaning"],
-    sketch: "graph",
-    links: [
-      { label: text("Projects", "Report link"), href: "/subway-report.pdf" },
-      { label: text("Projects", "Code link"), href: "https://github.com/adinpf/NYC-Subway-Pedestrian-Flow" },
-    ],
+    page: {
+      ...projectPage("Cam page"),
+      video: { src: "/cam/mechanism-demo.mp4", poster: "/cam/mechanism-poster.jpg", alt: text("Cam page", "Result, video description") },
+    },
   },
   {
     slug: "radar",
@@ -186,8 +257,11 @@ export const projects: Project[] = [
     hook: text("Projects", "Radar, paragraph"),
     number: text("Projects", "Radar, circled"),
     numberNote: text("Projects", "Radar, note"),
-    tags: ["PyTorch", "Signal processing", "Set transformers", "Clustering"],
+    numberHref: "/str-poster.pdf",
+    tags: ["PyTorch", "Signal processing", "Set transformers"],
     sketch: "signal",
+    // "Full Signal" from the poster: time up, frequency across; the slanted line is the target, the straight one the interference.
+    image: { src: "/radar/spectrogram.jpg", position: "center" },
     links: [{ label: text("Projects", "Poster link"), href: "/str-poster.pdf" }],
   },
 ];
@@ -234,7 +308,6 @@ export const music: { intro: string; pieces: MusicPiece[] } = {
         { title: "Whiplash", href: "https://open.spotify.com/playlist/4phB6KzfcJK0So3ISXoNCE" },
       ],
     },
-    { title: text("Music", "Foliage, title"), role: text("Music", "Foliage, role"), year: "2026", note: text("Music", "Foliage, note") },
   ],
 };
 
@@ -247,13 +320,10 @@ export const teaching = [
 
 export const problemSets = text("Teaching", "Problem sets");
 
-export const writing = [
-  {
-    title: text("Writing", "Describe a sound, title"),
-    status: text("Writing", "Describe a sound, status"),
-    note: text("Writing", "Describe a sound, note"),
-  },
-];
+export const writing: { title: string; status: string; note: string }[] = [];
+
+/** Shown while there's nothing in `writing`. */
+export const writingSoon = text("Writing", "Soon");
 
 export const puzzlesCopy = {
   intro: text("Puzzles", "Intro"),

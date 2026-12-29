@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { BoardPage } from "@/components/BoardPage";
 import { CrosswordPlayer } from "@/components/CrosswordPlayer";
-import { PlayerCopy } from "@/components/PlayerCopy";
 import { everywhere, puzzlesCopy } from "@/lib/content";
 import { puzzleBySlug } from "@/lib/puzzles";
 
@@ -36,9 +35,8 @@ export default async function PuzzlePage({ params }: { params: Promise<{ slug: s
           rows: 12,
           cols: 17,
           // Taller than this; these are the squares in view.
-          narrow: { rows: 20, cols: 8 },
+          narrow: { rows: 25, cols: 10 },
           content: <CrosswordPlayer puzzle={puzzle} heading={heading} />,
-          copy: <PlayerCopy puzzle={puzzle} heading={heading} />,
         },
       ]}
     />

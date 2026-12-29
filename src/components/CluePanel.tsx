@@ -58,27 +58,6 @@ export function CluePanel({
       cols={COLS}
       turn={turn}
       className={`clue-panel ${className}`}
-      copy={
-        <div>
-          <div className="clue-index">
-            <Columns
-              columns={columns}
-              render={(row) => (
-                <span className={look(row)}>
-                  <Clue {...row} />
-                </span>
-              )}
-            />
-          </div>
-          <div className="title-contact">
-            {contact.map((item) => (
-              <span key={item.label} className="label">
-                {item.label}
-              </span>
-            ))}
-          </div>
-        </div>
-      }
     >
       <div>
         <nav className="clue-index" aria-label="Pages">
@@ -87,6 +66,7 @@ export function CluePanel({
             render={(row) => (
               <Link
                 href={row.word.href!}
+                prefetch
                 className={look(row)}
                 aria-current={row.word.href === current ? "page" : undefined}
                 onPointerDown={() => {
